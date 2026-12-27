@@ -31,8 +31,8 @@ jobs:
           python -m pip install -q -r requirements.txt
       - name: Iniciar o Ollama restrito ao computador de teste
         run: |
-          docker run -d --rm --name zflow-ollama -p 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 -e OLLAMA_NUM_PARALLEL=1 ollama/ollama
-          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+          docker run -d --rm --name zflow-ollama -p 127.0.0.1:11434:11434 -e OLLAMA_HOST=0.0.0.0:11434 -e OLLAMA_NO_CLOUD=1 -e OLLAMA_NUM_PARALLEL=1 ollama/ollama
+          curl --retry 45 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
       - name: Preparar pesos locais e verificar as dependências
         run: |
           python setup_ai.py ambos
@@ -40,4 +40,4 @@ jobs:
       - name: Transcrever e gerar texto sem publicar o conteúdo
         run: python test_ai_live.py
       - if: always()
-        run: docker rm -f zflow-ollama || true
+        run: docker logs --tail 12 zflow-ollama || true; docker rm -f zflow-ollama || true
