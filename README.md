@@ -6,7 +6,7 @@ Estúdio local de vídeo e programação de conteúdo em português. Projeto vin
 
 ## Instalação automática no Windows
 
-Abra [Instalar_ZFlow.bat](Instalar_ZFlow.bat) no GitHub, escolha baixar o arquivo bruto e execute-o no Windows. Se faltarem Python 3.12 ou FFmpeg, o instalador tenta obtê-los pelo WinGet, aceitando os termos dos pacotes e da fonte. Depois extrai a versão c1df467 em %LOCALAPPDATA%\ZFlowStudio, cria um ambiente virtual e chama Iniciar.bat. Para reabrir com os mesmos dados, use o mesmo instalador. O diretório de dados é %LOCALAPPDATA%\ZFlowStudio\data. Não há atualização automática. Mantenha o terminal aberto.
+Abra [Instalar_ZFlow.bat](Instalar_ZFlow.bat) no GitHub, escolha baixar o arquivo bruto e execute-o no Windows. Se faltarem Python 3.12 ou FFmpeg, o instalador tenta obtê-los pelo WinGet, aceitando os termos dos pacotes e da fonte. Depois extrai a versão 9b34730 em %LOCALAPPDATA%\ZFlowStudio, cria um ambiente virtual e chama Iniciar.bat. Para reabrir com os mesmos dados, use o mesmo instalador. O diretório de dados é %LOCALAPPDATA%\ZFlowStudio\data. Não há atualização automática. Mantenha o terminal aberto.
 
 ## Windows com instalação manual
 
@@ -45,3 +45,7 @@ O servidor e o worker precisam ficar ligados, inclusive com a aba fechada. Não 
 ## Prévia no Lovable
 
 Abra [Oi Concept Crafters](https://lovable.dev/projects/3ddd7fea-6a43-4f49-8172-48bbad82dd75) no editor. A prévia estática permite navegar pelas 18 áreas sem login, com biblioteca vazia e ajustes temporários. Não há dados da instalação pessoal, processamento ou postagem no Lovable. Para verificar a prévia localmente use npm install e npm run dev. Para operação completa siga o modo Python acima.
+
+### Atualização do instalador
+
+Feche a versão anterior antes de iniciar a nova. O instalador mantém as pastas de código separadas e reutiliza os dados de %LOCALAPPDATA%\\ZFlowStudio\\data. Se já configurou credenciais em .env, mantenha sua cópia privada e configure a nova pasta antes de reativar envios automáticos. Não compartilhe o arquivo. Se usava outra pasta de dados, siga DEPLOYMENT.md para backup e recuperação.

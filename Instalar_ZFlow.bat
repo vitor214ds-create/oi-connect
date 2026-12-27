@@ -2,7 +2,7 @@
 setlocal EnableExtensions DisableDelayedExpansion
 title Z Flow Studio - Instalacao local
 set "ZFROOT=%LOCALAPPDATA%\ZFlowStudio"
-set "ZFAPP=%ZFROOT%\oi-connect-c1df4670506d377a972d93e6b0aeb0d45967a130"
+set "ZFAPP=%ZFROOT%\oi-connect-9b34730e3813c8ba8f186157c2d595345f28e4b6"
 set "ZFTMP=%TEMP%\ZFlow-%RANDOM%-%RANDOM%"
 set "ZFLOW_URL=http://127.0.0.1:8000"
 set "ZFLOW_DATA=%ZFROOT%\data"
@@ -26,7 +26,7 @@ if errorlevel 1 (
 echo [2/4] Preparando a versao testada do GitHub...
 if exist "%ZFAPP%\Iniciar.bat" goto ambiente
 mkdir "%ZFTMP%" || goto erro
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $zip=Join-Path $env:ZFTMP 'studio.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/vitor214ds-create/oi-connect/archive/c1df4670506d377a972d93e6b0aeb0d45967a130.zip' -OutFile $zip; Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($zip,$env:ZFTMP); $app=Join-Path $env:ZFTMP (Split-Path -Leaf $env:ZFAPP); foreach($f in 'Iniciar.bat','requirements.txt','start.py','app.py','static\index.html'){if(!(Test-Path -LiteralPath (Join-Path $app $f))){throw 'ZIP incompleto'}}; New-Item -ItemType Directory -Force -Path $env:ZFROOT | Out-Null; if(Test-Path -LiteralPath $env:ZFAPP){throw 'Pasta de destino ocupada'}; Move-Item -LiteralPath $app -Destination $env:ZFAPP; Remove-Item -LiteralPath $zip" || goto erro
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $zip=Join-Path $env:ZFTMP 'studio.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/vitor214ds-create/oi-connect/archive/9b34730e3813c8ba8f186157c2d595345f28e4b6.zip' -OutFile $zip; Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($zip,$env:ZFTMP); $app=Join-Path $env:ZFTMP (Split-Path -Leaf $env:ZFAPP); foreach($f in 'Iniciar.bat','requirements.txt','start.py','app.py','static\index.html'){if(!(Test-Path -LiteralPath (Join-Path $app $f))){throw 'ZIP incompleto'}}; New-Item -ItemType Directory -Force -Path $env:ZFROOT | Out-Null; if(Test-Path -LiteralPath $env:ZFAPP){throw 'Pasta de destino ocupada'}; Move-Item -LiteralPath $app -Destination $env:ZFAPP; Remove-Item -LiteralPath $zip" || goto erro
 rmdir "%ZFTMP%"
 :ambiente
 echo [3/4] Preparando o ambiente privado...
@@ -36,6 +36,8 @@ if not exist ".venv\Scripts\python.exe" (
 )
 echo [4/4] Iniciando o Z Flow Studio. Mantenha a janela aberta.
 echo Para abrir novamente, execute este mesmo instalador.
+echo Se o navegador nao abrir, acesse http://127.0.0.1:8000
+echo Dados locais preservados em "%ZFLOW_DATA%"
 call Iniciar.bat %*
 if errorlevel 1 goto erro
 exit /b 0
