@@ -194,7 +194,11 @@ def metadata(b:dict,uid=Depends(user)):
         c.execute('begin immediate')
         for i in b.get('ids',[]):
             r=c.execute('select meta from media where id=? and uid=?',(i,uid)).fetchone()
-            if r: c.execute('update media set meta=? where id=?',(json.dumps({**json.loads(r[0]),**meta(b)}),i))
+            if r:
+                c.execute('update media set meta=? where id=?',(json.dumps({**json.loads(r[0]),**meta(b)}),i))
+                if meta(b).get('authorized') is False:
+                    n=schedule.pause_revoked(c,uid,i)
+                    if n: event(c,uid,f'Autorização retirada · {n} publicação(ões) pausada(s)')
     return {}
 
 @app.get('/api/media/{i}/thumb')

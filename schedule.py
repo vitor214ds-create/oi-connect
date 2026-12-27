@@ -129,6 +129,8 @@ def eligible(network,info,size):
     if network=="TikTok":
         check(False,"TikTok requer publicação assistida.")
     if network=="YouTube":
+        check(not any(ch in info['title']+desc for ch in '<>'),
+              'Retire os sinais < e > do título e da descrição do YouTube.')
         check(info["children"] is not None and len(desc.encode())<=5000,
               "Informe o público do YouTube e limite a descrição a 5.000 bytes.")
     if network=="Instagram":
@@ -197,6 +199,23 @@ def build(c,uid,q,accounts):
     return rows,conflicts,missing
 
 
+def authorized(c, uid, mid):
+    row=c.execute("""SELECT meta FROM media WHERE uid=? AND id=?
+        UNION ALL SELECT m.meta FROM jobs j JOIN media m ON m.id=j.media_id
+        WHERE j.id=? AND j.uid=? AND m.uid=? AND j.status='ready'""",
+        (uid,mid,mid,uid,uid)).fetchone()
+    return bool(row and json.loads(row[0] or '{}').get('authorized') is True)
+
+
+def pause_revoked(c, uid, mid):
+    pending=c.execute("""SELECT id FROM publications WHERE uid=? AND status IN ('scheduled','manual')
+        AND (media_id=? OR media_id IN (SELECT id FROM jobs WHERE uid=? AND media_id=?))""",
+        (uid,mid,uid,mid)).fetchall()
+    for row in pending:
+        change(c,row,'paused','Autorização de uso retirada na biblioteca.')
+    return len(pending)
+
+
 def create(uid,q,commit):
     accounts={a["id"]:a for a in social.list_accounts(uid)} if any(t.account for t in q.targets) else {}
     for mid in q.ids:
@@ -207,6 +226,8 @@ def create(uid,q,commit):
             check(q.signature and q.consent,"Revise e aprove o plano antes de agendar.")
             check(not c.execute("SELECT 1 FROM pub_batches WHERE uid=? AND signature=?",(uid,q.signature)).fetchone(),
                   "Esse lote já foi agendado.")
+        for mid in q.ids:
+            check(authorized(c,uid,mid),'Confirme o uso autorizado do original em Biblioteca antes de agendar.')
         rows,conflicts,missing=build(c,uid,q,accounts)
         signature=hashlib.sha256(json.dumps([uid,rows],sort_keys=True).encode()).hexdigest()
         if not commit:
@@ -262,6 +283,8 @@ def edit(uid,q):
             items.sort(key=lambda p:p["due"],reverse=q.days>0)
         for p in items:
             status=p["status"]
+            if q.action not in ('pause','cancel','confirm','reconcile'):
+                check(authorized(c,uid,p['media_id']),'Revise a autorização na biblioteca antes de reativar.')
             if q.action in ("confirm","reconcile"):
                 check(len(items)==1 and status==("manual" if q.action=="confirm" else "uncertain"),
                       "Confirmação indisponível.")
@@ -324,6 +347,9 @@ def tick():
         pending=c.execute("""SELECT * FROM publications WHERE status='scheduled' AND due<=? AND retry<=?
                             ORDER BY due LIMIT 100""",(current,current)).fetchall()
         for p in pending:
+            if not authorized(c,p['uid'],p['media_id']):
+                change(c,p,'paused','Confira a autorização na biblioteca.')
+                continue
             info=json.loads(p["info"])
             if current-p["due"]>info["grace"]*60 and info["late"]!="send":
                 if info["late"]=="next":

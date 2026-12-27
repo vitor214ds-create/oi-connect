@@ -72,7 +72,24 @@ def run():
             assert m['width']==1080 and m['height']==1920 and abs(m['duration']-m['audio_duration'])<.12
             return sp.check_output(['ffmpeg','-loglevel','error','-i',str(path),'-f','framemd5','-'])
         assert frames(preview)==frames(out)
-        assert c.post('/api/auth/recover',json={**auth,'code':recovery}).is_success
+        from datetime import date,timedelta
+        tomorrow=str(date.today()+timedelta(days=1))
+        plan=dict(ids=[jobs[0],ids[0]],targets=[dict(platform='Instagram',times=['10:00','11:00'])],
+                  start=tomorrow,end=tomorrow,consent=True)
+        plan['signature']=c.post('/api/posts/preview',json=plan).json()['signature']
+        assert c.post('/api/posts/commit',json=plan).json()['count']==2
+        assert c.post('/api/metadata',json=dict(ids=ids[:1],authorized=False)).is_success
+        assert [p['status'] for p in c.get('/api/state').json()['posts']]==['paused','paused']
+        assert c.post('/api/posts/preview',json=plan).status_code==409
+        assert c.post('/api/metadata',json=dict(ids=ids[:1],authorized=True)).is_success
+        assert all(p['status']=='paused' for p in c.get('/api/state').json()['posts'])
+        import zipfile
+        bundle=c.post('/api/export',json={'ids':[jobs[0],ids[0]]}).json()['url']
+        with zipfile.ZipFile(io.BytesIO(c.get(bundle).content)) as z:
+            assert len(z.namelist())==2 and z.testzip() is None
+        assert not c.get(bundle).is_success
+        print('Pausa imediata do original e da exportação e ZIP de uso único OK')
+        assert c.post('/api/auth/recover' ,json={**auth,'code':recovery}).is_success
         c.post('/api/auth/register',json={**auth,'email':'outro@example.org'})
         assert not c.get('/api/state').json()['media']
         for i in (jobs[0],ids[0]):

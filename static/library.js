@@ -228,7 +228,7 @@ function library(root){
     try{
       await api('/api/metadata',{ids,...body})
       for(const m of state.media)if(ids.includes(m.id))Object.assign(m,body)
-      toast('Biblioteca atualizada.')
+      toast(body.authorized===false?'Uso retirado. Agendamentos pendentes foram pausados.':'Biblioteca atualizada.')
       draw()
     }catch(e){toast(e.message)}
   }

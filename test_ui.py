@@ -42,6 +42,16 @@ def run():
         page.click('#commit')
         page.wait_for_url('**/#scheduled')
         page.wait_for_selector('#results')
+        page.click('#nav a[href="#library"]')
+        page.click('#lib-list summary')
+        page.uncheck('#lib-list [name=authorized]')
+        with page.expect_response('**/api/metadata') as update:
+            page.click('#lib-list form button')
+        assert update.value.ok
+        page.click('#nav a[href="#scheduled"]')
+        page.wait_for_selector('#results')
+        records=page.request.get(URL+'/api/state').json()['posts']
+        assert len(records)==1 and records[0]['status']=='paused'
         routes=page.locator('#nav a').evaluate_all('(a)=>a.map(x=>x.hash)')
         assert len(routes)==18
         for route in routes:

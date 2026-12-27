@@ -21,7 +21,7 @@ class Agenda(TestCase):
         with core.db() as c:
             c.execute("INSERT INTO users(id) VALUES (?)",(self.uid,))
             for mid in self.ids:
-                c.execute("INSERT INTO media(id,uid) VALUES (?,?)",(mid,self.uid))
+                c.execute("INSERT INTO media(id,uid,meta) VALUES (?,?,?)",(mid,self.uid,'{"authorized":true}'))
                 (core.folder(self.uid)/mid).write_bytes(b"test")
         self.api=self.enterContext(patch.object(social,'publish',side_effect=AssertionError("sem rede")))
         self.enterContext(patch.object(social,'list_accounts',return_value=[{"platform":"YouTube","id":"YT","active":True}]))
@@ -151,4 +151,30 @@ class Agenda(TestCase):
             c.execute("UPDATE publications SET status='sending',started=?",(s.now()-3700,))
         s.tick()
         self.assertEqual(s.posts(self.uid)[0]["status"],"uncertain")
+        self.api.assert_not_called()
+
+    def test_revoked_original_and_export(self):
+        q=self.plan(automatic=True)
+        export=core.ident()
+        with core.db() as c:
+            c.execute("insert into jobs(id,uid,media_id,config,status) values(?,?,?,'{}','ready')",(export,self.uid,q.ids[0]))
+            (core.folder(self.uid)/export).write_bytes(b'teste')
+        q.ids=[export]
+        self.submit(q)
+        with core.db() as c:
+            c.execute("""update media set meta='{"authorized":false}' where uid=?""",(self.uid,))
+        with patch("schedule.now",return_value=s.local_stamp(q.start,"07:01",q.tz)):
+            s.tick()
+        self.api.assert_not_called()
+        self.assertEqual(s.posts(self.uid)[0]['status'],'paused')
+        for mid in (self.ids[0],export):
+            q.ids=[mid]
+            with self.assertRaises(HTTPException):
+                s.create(self.uid,q,False)
+
+    def test_youtube_validation_before_submission(self):
+        plan=self.plan(automatic=True)
+        plan.title='Antes < depois'
+        with self.assertRaises(HTTPException):
+            s.create(self.uid,plan,False)
         self.api.assert_not_called()
