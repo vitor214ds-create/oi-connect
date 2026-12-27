@@ -6,3 +6,5 @@
 - Recorte inteligente por contraste, sem reconhecimento de rostos. Destaque de palavras estimado. Whisper e Ollama dependem de modelos locais ainda não exercitados. Sem validação de aceleração gráfica.
 - Agendamento no worker local. Sem publishAt nativo do YouTube ou classificação garantida como Short. Análise de métricas sob demanda, sem comparação histórica de retenção ou distribuição por desempenho. Alertas do navegador exigem página aberta. Regras pré-definidas, sem construtor genérico.
 - A janela de upload retoma com os mesmos arquivos. Ao atualizar ou navegar, salve ajustes antes para não perder rascunhos. Valide conteúdo, direitos, logo e cortes individualmente antes de aprovar um lote.
+- O editor do Lovable relatou falha de compilação. A prévia direta abriu e o build isolado passou. Nenhuma API Python foi implantada ali.
+- Revisar o estado da instalação pessoal e do processo na porta 8000. O instalador anterior à revisão 9b34730 permanece fixado em código anterior e deve ser substituído. Não alterar pastas de dados sem backup.

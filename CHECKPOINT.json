@@ -1,8 +1,8 @@
 {
   "project": "Z Flow Studio",
   "current_phase": "Homologação local e integrações externas",
-  "last_completed_task": "ZIP, Iniciar.bat, API e worker validados no Windows Server 2025",
-  "next_task": "Conferir instalação em Windows pessoal com WinGet e dependências ausentes.",
+  "last_completed_task": "Testes locais, Chromium, prévia e instalação em Windows Server aprovados após corrigir revogação de uso.",
+  "next_task": "Verificar o servidor pessoal na porta 8000 e o diagnóstico do build interno do Lovable.",
   "completed_tasks": [
     "Base preservada",
     "18 telas",
@@ -23,17 +23,17 @@
     "Métricas de contas reais"
   ],
   "known_errors": [
-    "Aviso de depreciação no TestClient local"
+    "Aviso de depreciação no TestClient local",
+    "Porta 8000 recusou conexão no computador pessoal",
+    "Build interno do Lovable com erro apesar de prévia direta acessível"
   ],
   "last_successful_tests": [
-    "21 testes automatizados",
-    "test_flow.py",
-    "test_ui.py",
-    "GitHub Actions 52070583668",
-    "Windows 52072441963",
-    "Linux 52072442074"
+    "23 testes unitários e de integração",
+    "10 renderizações FFmpeg",
+    "Linux 52076027102",
+    "Windows 52076027115"
   ],
-  "last_commit": "42a5b631acb94522b8fd38cdebeeb6bce6e72c41",
+  "last_commit": "41805f15abaacd544dbafa76993906e0709c902d",
   "deployment_status": "Aplicação local versionada na main, sem hospedagem pública",
   "updated_at": "2026-12-27"
 }

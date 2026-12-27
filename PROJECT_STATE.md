@@ -3,3 +3,5 @@
 Base recebida do Lovable em 664d9ba com README e .gitignore. A main era a única branch e não havia código, testes ou documentos de continuidade. O desenvolvimento preservou os commits originais.
 
 A aplicação local reúne API FastAPI, SQLite WAL, arquivos privados por usuário, interface em português com 18 áreas, composição FFmpeg, legendas, kits de marca, agendamento persistente e modo assistido. Há adaptadores para quatro redes, sem autorização real registrada nesta execução. O TikTok usa o fluxo assistido. A entrega de código no GitHub não equivale a um servidor publicado. Consulte o relatório de testes antes de usar em operação.
+
+Auditoria de 27/12/2026. A versão do instalador aponta para a revisão de aplicação 9b34730. O Lovable serve uma prévia independente. As integrações reais continuam pendentes. A validação em máquina isolada não comprova que a instalação do operador está ativa.

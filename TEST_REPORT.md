@@ -9,3 +9,11 @@
 
 Sem publicação externa. Não foram testados OAuth ao vivo, Windows pessoal, modelos locais de IA, carga prolongada de mídia grande ou segurança de produção. O ambiente local emitiu aviso de depreciação de httpx no TestClient.
 Windows Server 2025 · [Execução 52072441963](https://github.com/vitor214ds-create/oi-connect/actions/runs/52072441963). Após corrigir a extração, o instalador baixou o ZIP c1df467 e iniciou Iniciar.bat --no-browser. Cadastro temporário, API e worker confirmados. Python e FFmpeg foram preparados pela automação de teste. A instalação desses dois pacotes pelo WinGet e a abertura do navegador pessoal não foram exercitadas.
+
+## Auditoria de prontidão, 27/12/2026
+
+[Execução de regressão 52075925049](https://github.com/vitor214ds-create/oi-connect/actions/runs/52075925049) aprovada no código 9b34730. 23 testes unitários e de integração, dez exportações FFmpeg, versão local em Chromium e prévia Vite com 18 rotas em 390 e 1366 px. O teste novo reproduziu o envio indevido ao adaptador simulado após retirada da autorização. A correção pausa o original e as versões agendadas, impede nova programação sem autorização, exige retomada explícita e confere a marcação antes de iniciar a entrega. O teste de ZIP verificou a integridade e o descarte após download. Nenhum envio externo.
+
+No navegador conectado a prévia direta abriu o painel e editor. O histórico interno do Lovable indicou falha de build e prévia desatualizada apesar do build Vite aprovado no GitHub. Não houve confirmação da instalação pessoal. A porta 8000 recusou conexão em duas consultas. Essa observação não informa se os arquivos estão instalados.
+
+A revisão 41805f1 passou nas duas verificações finais. [Windows 52076027115](https://github.com/vitor214ds-create/oi-connect/actions/runs/52076027115) iniciou API e worker pelo instalador com pré-requisitos disponíveis. [Linux 52076027102](https://github.com/vitor214ds-create/oi-connect/actions/runs/52076027102) repetiu os testes da aplicação, Chromium e prévia.
