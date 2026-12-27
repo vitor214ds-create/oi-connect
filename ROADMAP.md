@@ -5,3 +5,5 @@
 3. Homologação em Windows pessoal, validação visual e modelos locais.
 4. Homologação OAuth com uma conta por vez e mídia especificamente aprovada.
 5. Só avaliar operação em nuvem após isolamento, revisão de segurança, dimensionamento e orçamento.
+
+Atualização de dezembro de 2026. Editor de navegador, contêiner privado, login Google opcional e histórico de métricas implementados. A homologação de contas e da instalação do operador continua separada dos testes isolados.

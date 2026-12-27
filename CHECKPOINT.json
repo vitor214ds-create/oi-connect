@@ -1,8 +1,8 @@
 {
   "project": "Z Flow Studio",
-  "current_phase": "Homologação local e integrações externas",
-  "last_completed_task": "Testes locais, Chromium, prévia e instalação em Windows Server aprovados após corrigir revogação de uso.",
-  "next_task": "Verificar o servidor pessoal na porta 8000 e o diagnóstico do build interno do Lovable.",
+  "current_phase": "Homologação no dispositivo do operador e contas externas",
+  "last_completed_task": "Editor rápido no Lovable, testes com modelos locais, persistência no contêiner e correção do desligamento da fila.",
+  "next_task": "Verificar /api/health no Windows pessoal com instalador atualizado. Validar OAuth com contas autorizadas.",
   "completed_tasks": [
     "Base preservada",
     "18 telas",
@@ -10,30 +10,41 @@
     "Mídia e editor",
     "Fila e agenda",
     "Backup",
-    "Testes Linux e Chromium"
+    "Testes Linux e Chromium",
+    "Editor 9:16 no navegador",
+    "Login opcional Google testado com provedor simulado",
+    "Histórico e comparação de métricas",
+    "Servidor Docker com volume persistente",
+    "Whisper e Ollama exercitados em CPU",
+    "Encerramento supervisionado do worker"
   ],
   "pending_tasks": [
-    "Windows pessoal e provisão via WinGet",
-    "Whisper e Ollama",
-    "Lacunas de KNOWN_ISSUES.md"
+    "Windows pessoal e instalação de pré-requisitos pelo WinGet",
+    "Configurar modelos opcionais no computador do operador",
+    "Lacunas registradas em KNOWN_ISSUES.md"
   ],
   "blocked_tasks": [
     "OAuth e permissões reais",
     "Publicação de teste aprovada",
-    "Métricas de contas reais"
+    "Métricas de contas reais",
+    "Railway exige nova autenticação e confirmação de disponibilidade gratuita com armazenamento persistente"
   ],
   "known_errors": [
-    "Aviso de depreciação no TestClient local",
-    "Porta 8000 recusou conexão no computador pessoal",
-    "Build interno do Lovable com erro apesar de prévia direta acessível"
+    "TestClient avisa sobre depreciação de httpx no ambiente local",
+    "A porta 8000 recusou conexão no navegador conectado"
   ],
   "last_successful_tests": [
-    "23 testes unitários e de integração",
+    "33 testes unitários e de integração",
     "10 renderizações FFmpeg",
-    "Linux 52076027102",
-    "Windows 52076027115"
+    "WebM em Chromium 52132614142",
+    "Whisper e Ollama 52132989688",
+    "Três ciclos de desligamento SIGTERM",
+    "Linux e Chromium 52133277641 e 52133302144",
+    "Servidor privado 52133277644",
+    "Windows Server 2025 52133302173"
   ],
-  "last_commit": "41805f15abaacd544dbafa76993906e0709c902d",
-  "deployment_status": "Aplicação local versionada na main, sem hospedagem pública",
-  "updated_at": "2026-12-27"
+  "last_commit": "7a3bb74cf719241152419fe06bd21a4af7f7b2d7",
+  "deployment_status": "Editor rápido na prévia do Lovable, servidor privado testado em CI, sem hospedagem contínua ou postagem real.",
+  "updated_at": "2026-12-27",
+  "application_revision": "0c66ca111372cba4857386dd30e2f114ae0bab0c"
 }

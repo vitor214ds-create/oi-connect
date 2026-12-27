@@ -20,3 +20,19 @@ Mantenha o ZIP em armazenamento privado criptografado. O ZIP não tem criptograf
 ## Custos e restrições
 
 Sem assinatura contratada e sem necessidade de API paga para edição local. Disco, energia, conexão e computador são do operador. Não há garantia de disponibilidade 24 horas. Para hospedar são necessários processos de longa duração, disco privado persistente, HTTPS, revisão de segurança, backups e definição de orçamento. Um servidor de páginas estáticas não executa o backend. Os custos externos dependem de volume e provedor.
+
+## Servidor privado com Docker Compose
+
+Copie .env.example para .env em uma máquina privada. Defina ZFLOW_INVITE com um valor aleatório exclusivo de pelo menos 24 caracteres, por exemplo a saída de `openssl rand -hex 24`. Não o versione. Use a URL local padrão. Inicie com `docker compose up -d --build --wait`. Confira `http://127.0.0.1:8000/api/health`. Os três indicadores devem estar ativos. Um contêiner executa o serviço e o worker, com o volume studio-data em /var/lib/zflow. Use uma única réplica. Não execute down com a opção -v.
+
+Antes de atualizar, pare as operações e execute `docker compose stop`. Use um diretório novo e exclusivo para cada cópia em Linux com Docker convencional e UID 10001 disponível.
+
+~~~sh
+dest=$(mktemp -d "$HOME/zflow-backup.XXXXXXXX")
+sudo chown 10001:10001 "$dest"
+docker compose run --rm --no-deps -v "$dest:/backup" studio python backup.py create /backup/studio-$(date +%s).zip
+sudo chown -R "$(id -u):$(id -g)" "$dest"
+docker compose up -d --wait
+~~~
+
+Para acesso externo, primeiro configure domínio HTTPS, proxy no host, origem ZFLOW_URL correspondente e proteção de acesso. A configuração fornecida escuta somente em 127.0.0.1 no host. Os modelos de IA do computador não são incluídos na imagem. A hospedagem externa não foi ativada.

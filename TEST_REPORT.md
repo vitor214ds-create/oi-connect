@@ -17,3 +17,19 @@ Windows Server 2025 · [Execução 52072441963](https://github.com/vitor214ds-cr
 No navegador conectado a prévia direta abriu o painel e editor. O histórico interno do Lovable indicou falha de build e prévia desatualizada apesar do build Vite aprovado no GitHub. Não houve confirmação da instalação pessoal. A porta 8000 recusou conexão em duas consultas. Essa observação não informa se os arquivos estão instalados.
 
 A revisão 41805f1 passou nas duas verificações finais. [Windows 52076027115](https://github.com/vitor214ds-create/oi-connect/actions/runs/52076027115) iniciou API e worker pelo instalador com pré-requisitos disponíveis. [Linux 52076027102](https://github.com/vitor214ds-create/oi-connect/actions/runs/52076027102) repetiu os testes da aplicação, Chromium e prévia.
+
+## Segunda auditoria de 27/12/2026
+
+A configuração TypeScript da prévia foi corrigida e o link de edição abriu no Lovable. [Chromium e FFmpeg](https://github.com/vitor214ds-create/oi-connect/actions/runs/52132614142) confirmaram 33 testes, 10 exportações no aplicativo, 18 telas e download WebM do editor rápido com vídeo 1080 × 1920 e trilha de áudio decodificáveis. O teste usou vídeo e tom sintéticos, verificou a exigência de autorização e selecionou o intervalo de 0,5 a 3,5 s. Não avaliou a precisão do corte por quadro do navegador nem o caminho MP4 do MediaRecorder.
+
+[Servidor isolado](https://github.com/vitor214ds-create/oi-connect/actions/runs/52132670806) testou imagem, saúde da API, convite, mídia, fila e recriação do contêiner mantendo sessão, vídeo e renderização concluída. O teste usa o FFmpeg do contêiner, lendo o vídeo do tmpfs pelo próprio processo. O resultado não depende de FFmpeg no host.
+
+A geração de SRT real revelou uma versão incompatível de PyAV. Após fixar 16.0.1, o Whisper reconheceu vocabulário em português. A geração de texto excedeu o tempo de espera de 120 s sem limite de saída. A revisão 922d4ae limitou a geração a 320 tokens. No computador conectado, /api/health ainda retornou ERR_CONNECTION_REFUSED. A Railway solicitou login. OAuth real, permissões, postagens, métricas externas e instalação pessoal continuam sem validação.
+
+[IA em CPU Linux](https://github.com/vitor214ds-create/oi-connect/actions/runs/52132989688) aprovada. Whisper Tiny gerou SRT e o Ollama com Qwen 2.5 0.5B devolveu texto pela API autenticada. Trata-se de verificação funcional sobre material sintético, sem avaliação editorial ou garantia de qualidade.
+
+Uma execução de test_ui.py falhou ao remover o banco temporário após o desligamento. O Uvicorn reenviava SIGTERM antes do encerramento do worker. A correção espera o fim do supervisor antes desse reenvio. Três testes locais em sequência confirmaram que não restaram filhos do servidor. O teste de interface agora verifica a saída dos processos em Linux.
+
+## Validação final da distribuição
+
+Código 0c66ca1, instalador 7a3bb74. Passaram [regressão do código](https://github.com/vitor214ds-create/oi-connect/actions/runs/52133277641), [servidor privado](https://github.com/vitor214ds-create/oi-connect/actions/runs/52133277644), [Windows Server 2025](https://github.com/vitor214ds-create/oi-connect/actions/runs/52133302173) e [regressão da distribuição](https://github.com/vitor214ds-create/oi-connect/actions/runs/52133302144). Windows usou Python 3.12 e FFmpeg previamente preparados, baixou o ZIP, iniciou o servidor, cadastrou uma conta efêmera e confirmou o worker. Nova execução local de test_flow.py aprovada com 10 exportações, verificação de quadros, áudio, recuperação, isolamento, revogação e ZIP de uso único. Verificações de sintaxe Python e JavaScript aprovadas. Sem autorização ou envio a contas reais.
