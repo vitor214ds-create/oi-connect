@@ -6,7 +6,7 @@ Estúdio local de vídeo e programação de conteúdo em português. Projeto vin
 
 ## Instalação automática no Windows
 
-Abra [Instalar_ZFlow.bat](Instalar_ZFlow.bat) no GitHub, escolha baixar o arquivo bruto e execute-o no Windows. Se faltarem Python 3.12 ou FFmpeg, o instalador tenta obtê-los pelo WinGet, aceitando os termos dos pacotes e da fonte. Depois extrai a versão 0c66ca1 em %LOCALAPPDATA%\ZFlowStudio, cria um ambiente virtual e chama Iniciar.bat. Para reabrir com os mesmos dados, use o mesmo instalador. O diretório de dados é %LOCALAPPDATA%\ZFlowStudio\data. Não há atualização automática. Mantenha o terminal aberto.
+Abra [Instalar_ZFlow.bat](Instalar_ZFlow.bat) no GitHub, escolha baixar o arquivo bruto e execute-o no Windows. Se faltarem Python 3.12 ou FFmpeg, o instalador tenta obtê-los pelo WinGet, aceitando os termos dos pacotes e da fonte. Depois extrai a versão 0564861 em %LOCALAPPDATA%\ZFlowStudio, cria um ambiente virtual e chama Iniciar.bat. Para reabrir com os mesmos dados, use o mesmo instalador. O diretório de dados é %LOCALAPPDATA%\ZFlowStudio\data. Não há atualização automática. Mantenha o terminal aberto.
 
 ## Windows com instalação manual
 
@@ -53,3 +53,12 @@ Feche a versão anterior antes de iniciar a nova. O instalador mantém as pastas
 ## Recursos opcionais
 
 Veja [IA local](AI.md), [login Google](GOOGLE.md), [histórico de métricas](INSIGHTS.md) e [servidor privado e backup](DEPLOYMENT.md). Para conferir o servidor instalado, abra http://127.0.0.1:8000/api/health e verifique os três indicadores. Antes de trocar de versão, encerre a antiga, faça backup dos dados e preserve as configurações privadas do .env. O instalador cria outra pasta de código e mantém a pasta de dados compartilhada. Revise as tarefas agendadas antes de religar o servidor.
+
+## Como escolher a conta que vai postar
+
+1. No aplicativo instalado, abra **Contas conectadas**. Depois de configurar os provedores conforme [REDES.md](REDES.md), use **Conectar** e depois **Adicionar ou reconectar conta**. Autorize cada perfil e confira a identidade em **Testar conexão**. Reautorizar o mesmo perfil atualiza o vínculo.
+2. Em **Criar publicação**, selecione o vídeo e use **Escolha as contas**. Filtre por rede e pesquise nome ou ID. Marque apenas os perfis desejados. A lista de selecionados mantém os perfis das outras redes enquanto você pesquisa. Use **Remover** ou **Limpar destinos** para corrigir a seleção.
+3. Escolha a pasta de cada conta do Pinterest e os horários de cada destino. Confira a revisão, a visibilidade e os perfis antes de autorizar. Cada perfil recebe a seleção de vídeos. Para vídeos diferentes por conta, faça programações separadas. Mudar um destino antes de confirmar invalida a prévia. Se já confirmou, cancele o agendamento pendente e programe de novo.
+4. O TikTok usa o perfil vinculado como referência. No horário, confira se o TikTok está aberto na conta correta e conclua manualmente. O mesmo vale para destinos assistidos sem vínculo.
+
+[Experimente o seletor no Lovable](https://id-preview--3ddd7fea-6a43-4f49-8172-48bbad82dd75.lovable.app/#create) com exemplos fictícios. A simulação não acessa sua biblioteca, credenciais ou contas reais.

@@ -8,3 +8,4 @@
 - A janela de upload retoma com os mesmos arquivos. Ao atualizar ou navegar, salve ajustes antes para não perder rascunhos. Valide conteúdo, direitos, logo e cortes individualmente antes de aprovar um lote.
 - Lovable oferece editor rápido e navegação pelas 18 telas. A exportação no navegador depende dos codecs, memória e desempenho, é feita em tempo real e requer aba ativa. A saída pode ser WebM. Use o aplicativo instalado para MP4 por FFmpeg, biblioteca persistente e automação.
 - A porta 8000 recusou conexão no computador pessoal. Não foi possível verificar instalações nativas nem ativar uma hospedagem externa. Atualize o instalador e preserve a pasta de dados e o .env privado.
+- O seletor da prévia usa exemplos fictícios. Os ensaios com 75 perfis não garantem capacidade, cota ou liberação das contas reais. TikTok exige HTTPS para o vínculo. Não há troca automática da sessão do navegador nos fluxos assistidos.

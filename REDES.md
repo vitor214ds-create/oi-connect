@@ -18,6 +18,7 @@ Os transportes e confirmações foram exercitados com respostas simuladas. **Blo
 |Facebook|META_CLIENT_ID, META_CLIENT_SECRET, META_VERSION|/api/social/callback/Facebook|pages_show_list, pages_read_engagement, pages_manage_posts|
 |Instagram|mesmos parâmetros da Meta|/api/social/callback/Instagram|pages_show_list, pages_read_engagement, instagram_basic, instagram_content_publish|
 |Pinterest|PINTEREST_CLIENT_ID, PINTEREST_CLIENT_SECRET|/api/social/callback/Pinterest|user_accounts:read, boards:read, pins:read, pins:write|
+|TikTok|TIKTOK_CLIENT_ID (client_key), TIKTOK_CLIENT_SECRET|/api/social/callback/TikTok|user.info.basic|
 
 ## Verificação por rede
 
@@ -34,3 +35,11 @@ Ao programar, confirme rede, conta, arquivo, horário, direitos de uso, público
 Meta exige reconexão ao expirar. Google e Pinterest podem renovar a autorização com o refresh token entregue pelo provedor. Teste novamente após revogação ou mudança de permissões. A tela de relatórios consulta contagens sob demanda para itens automáticos confirmados, sem inventar valores ausentes. São instantâneos na tela, sem série histórica. Limites de uso, disponibilidade de métricas e custos de hospedagem dependem das contas e dos planos escolhidos.
 
 Para testes de transporte isolados, execute `python -m unittest test_social -v`. Nenhum fixture acessa redes reais.
+
+## Múltiplos perfis
+
+O vínculo é individual por usuário, rede e identificador externo. O estúdio não impõe teto de dez contas por rede. Cada lote aceita até 250 destinos e 10 mil publicações. Cotas, elegibilidade, permissões, revisão e limites de cada provedor continuam aplicáveis. Os testes com 15 perfis por rede são isolados. Não representam aprovação dos provedores.
+
+- Autorize um canal por vez no YouTube. O sistema bloqueia uma resposta ambígua com múltiplos canais para o mesmo token. No Pinterest cada perfil tem sua própria lista de pastas. A Meta pode listar várias páginas e perfis elegíveis em uma autorização.
+- Para identificar perfis TikTok, habilite [Login Kit para web](https://developers.tiktok.com/doc/login-kit-web/) com origem HTTPS e retorno completo idêntico ao cadastrado. Use a chave do aplicativo em TIKTOK_CLIENT_ID. O servidor consulta [o perfil básico](https://developers.tiktok.com/doc/tiktok-api-v2-get-user-info/) e oferece renovação. Não há permissão de envio nesse vínculo. A publicação continua assistida e a sessão na rede precisa ser conferida pelo operador.
+- A seleção não escolhe automaticamente a primeira conta. O modo assistido sem vínculo é explícito. A aprovação usa a lista revisada. Um destino automático inválido não é substituído por outro perfil. Para trocar um destino já agendado, cancele a publicação ainda pendente e crie outra. Em estado incerto confira a rede antes de repetir.

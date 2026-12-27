@@ -1,8 +1,8 @@
 {
   "project": "Z Flow Studio",
   "current_phase": "Homologação no dispositivo do operador e contas externas",
-  "last_completed_task": "Editor rápido no Lovable, testes com modelos locais, persistência no contêiner e correção do desligamento da fila.",
-  "next_task": "Verificar /api/health no Windows pessoal com instalador atualizado. Validar OAuth com contas autorizadas.",
+  "last_completed_task": "Seleção de múltiplas contas, revisão de destino por ID e simulação de 15 perfis por rede.",
+  "next_task": "Verificar o servidor no Windows pessoal e homologar os vínculos reais. Validar a conta escolhida com autorização específica antes de postar.",
   "completed_tasks": [
     "Base preservada",
     "18 telas",
@@ -16,7 +16,11 @@
     "Histórico e comparação de métricas",
     "Servidor Docker com volume persistente",
     "Whisper e Ollama exercitados em CPU",
-    "Encerramento supervisionado do worker"
+    "Encerramento supervisionado do worker",
+    "Filtro, seleção e revisão dos perfis por rede",
+    "Pastas independentes no Pinterest",
+    "Identificação TikTok para envio manual",
+    "Seletor de demonstração no Lovable"
   ],
   "pending_tasks": [
     "Windows pessoal e instalação de pré-requisitos pelo WinGet",
@@ -41,10 +45,15 @@
     "Três ciclos de desligamento SIGTERM",
     "Linux e Chromium 52133277641 e 52133302144",
     "Servidor privado 52133277644",
-    "Windows Server 2025 52133302173"
+    "Windows Server 2025 52133302173",
+    "37 testes locais com test_multi",
+    "75 destinos sintéticos em cinco redes",
+    "Chromium 52154288406 e 52154395850",
+    "Windows 52154569499",
+    "Distribuição 52154569534 e suíte final 52154647241"
   ],
-  "last_commit": "7a3bb74cf719241152419fe06bd21a4af7f7b2d7",
+  "last_commit": "1b0bfb0d9fee13405e643095581c47f5c6152b7a",
   "deployment_status": "Editor rápido na prévia do Lovable, servidor privado testado em CI, sem hospedagem contínua ou postagem real.",
   "updated_at": "2026-12-27",
-  "application_revision": "0c66ca111372cba4857386dd30e2f114ae0bab0c"
+  "application_revision": "0564861dcc68ce07926d039a4753a6b9e85e4cef"
 }

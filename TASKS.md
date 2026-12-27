@@ -15,3 +15,7 @@
 - [x] Preparar e testar volume persistente e processamento no Docker Compose.
 - [x] Implementar login Google opcional com validação isolada, histórico, comparação e sugestão por desempenho.
 - [ ] Homologar login no provedor real e decidir hospedagem após confirmar acesso, custo e disco persistente.
+- [x] Filtrar, selecionar e revisar múltiplos perfis, com 15 contas simuladas por rede.
+- [x] Separar as pastas do Pinterest por perfil e bloquear identidade ambígua do YouTube.
+- [x] Vincular identidade do TikTok com Login Kit e manter a conclusão assistida.
+- [ ] Validar com clientes OAuth e perfis reais autorizados de cada rede.
