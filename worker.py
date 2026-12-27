@@ -61,9 +61,9 @@ def beat():
     with db() as c:
         c.execute("insert or replace into heartbeat values('worker',?)",(time.time(),))
         c.execute('delete from sessions where expires<?',(time.time(),))
-    for pattern in ('*/*.preview.mp4','*/*.upload'):
+    for pattern in ('*/*.preview.mp4','*/*.zip','*/*.upload'):
         for f in DATA.glob(pattern):
-            if f.stat().st_mtime<time.time()-(3600 if pattern.endswith('mp4') else 86400*3):
+            if f.stat().st_mtime<time.time()-(86400*3 if pattern.endswith('upload') else 3600):
                 f.unlink(missing_ok=True)
 
 def main():

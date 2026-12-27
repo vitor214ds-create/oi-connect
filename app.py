@@ -265,3 +265,41 @@ def transcribe(b:dict,uid=Depends(user)):
 @app.get('/')
 def home(): return FileResponse(STATIC/'index.html')
 app.mount('/static',StaticFiles(directory=STATIC))
+
+@app.get('/api/session')
+def session(request:Request):
+    try: user(request)
+    except HTTPException: return {'active':False}
+    return {'active':True}
+
+@app.post('/api/export')
+def export(b:dict,uid=Depends(user)):
+    ids=list(dict.fromkeys(b.get('ids',[])))
+    check(0<len(ids)<=2000,'Selecione até 2000 vídeos.')
+    paths=[source(uid,i) for i in ids]
+    check(sum(p.stat().st_size for p in paths)+100000000<shutil.disk_usage(DATA).free,'Espaço insuficiente.')
+    token=ident()
+    target=folder(uid)/(token+'.zip')
+    with zipfile.ZipFile(target,'w') as z, db() as c:
+        for n,p in enumerate(paths):
+            row=c.execute('select name from media where uid=? and id=?',(uid,p.name)).fetchone()
+            name=re.sub(r'[^\w. -]','_',row[0]) if row else 'ZFlow-'+p.name[:8]+'.mp4'
+            z.write(p,f'{n+1:04}-{name}')
+    return {'url':'/api/export/'+token}
+
+@app.get('/api/export/{token}')
+def download(token:str,uid=Depends(user)):
+    check(re.fullmatch('[a-f0-9]{32}',token),'Link inválido.')
+    p=folder(uid)/(token+'.zip')
+    check(p.is_file() and time.time()-p.stat().st_mtime<3600,'Link expirado.')
+    return FileResponse(p,filename='ZFlow.zip',background=BackgroundTask(p.unlink,missing_ok=True))
+
+@app.post('/api/draft')
+def draft(b:dict,uid=Depends(user)):
+    import httpx
+    model=os.getenv('ZFLOW_OLLAMA')
+    check(model,'Defina ZFLOW_OLLAMA com o nome do modelo já instalado no Ollama local.')
+    try:
+        data=httpx.post('http://127.0.0.1:11434/api/generate',trust_env=False,timeout=120,json={'model':model,'stream':False,'prompt':'Crie em português título, gancho, legenda, capa, roteiro, CTA e hashtags. Use apenas fatos da fonte. Rede, tom e transcrição: '+str(b)[:14000]}).raise_for_status().json()
+        return {'text':data['response']}
+    except Exception: raise HTTPException(503,'Confira se o Ollama e o modelo estão ativos.')
