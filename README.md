@@ -41,3 +41,7 @@ O servidor e o worker precisam ficar ligados, inclusive com a aba fechada. Não 
 - [Evidências de testes](TEST_REPORT.md)
 - [Limitações](KNOWN_ISSUES.md)
 - [Retomada](RESUME.md)
+
+## Prévia no Lovable
+
+Abra [Oi Concept Crafters](https://lovable.dev/projects/3ddd7fea-6a43-4f49-8172-48bbad82dd75) no editor. A prévia estática permite navegar pelas 18 áreas sem login, com biblioteca vazia e ajustes temporários. Não há dados da instalação pessoal, processamento ou postagem no Lovable. Para verificar a prévia localmente use npm install e npm run dev. Para operação completa siga o modo Python acima.

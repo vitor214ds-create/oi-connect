@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Z Flow Studio</title>
+<link rel="icon" href="/static/z.svg">
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/editor.css">
+<link rel="stylesheet" href="/static/schedule.css">
+</head>
+<body>
+<style>
+#preview-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;background:#271e49;color:#edeaff;font-size:14px;padding:12px;text-align:center}
+#preview-note a{color:white;text-decoration:underline}
+@media(min-width:901px){#preview-note{margin-left:238px}}
+</style>
+<div id="preview-note"><strong>Prévia do Z Flow Studio</strong><span>Explore as telas. Edição de arquivos e publicação exigem o servidor local.</span><a href="https://github.com/vitor214ds-create/oi-connect#instalação-automática-no-windows" target="_blank" rel="noopener">Como instalar</a></div>
+<div id="app"></div><div id="toast" role="status" hidden></div>
+<script src="/static/editor.js"></script>
+<script src="/static/schedule.js"></script>
+<script src="/static/accounts.js"></script>
+<script src="/static/library.js"></script>
+<script src="/static/main.js"></script>
+</body>
+</html>

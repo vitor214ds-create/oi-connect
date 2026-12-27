@@ -11,3 +11,4 @@ data/
 *.zip
 .coverage
 dist/
+.preview/
