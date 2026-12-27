@@ -8,5 +8,9 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview"
   },
-  "devDependencies": {"vite": "^6.4.1"}
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3",
+    "vite": "6.4.6"
+  }
 }
