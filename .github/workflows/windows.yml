@@ -37,7 +37,22 @@ jobs:
                   $null=Invoke-RestMethod http://127.0.0.1:8000/api/auth/register -Method Post -ContentType application/json -Body '{"email":"qa@example.org","password":"teste-local-efemero"}' -SessionVariable login
                   Start-Sleep 8
                   $state=Invoke-RestMethod http://127.0.0.1:8000/api/state -WebSession $login
-                  if ($state.worker) {Write-Host 'API e worker ativos'; return} else {throw 'Worker inativo'}
+                  if (!$state.worker) {throw 'Worker inativo'}
+                  $root=Join-Path $env:LOCALAPPDATA 'ZFlowStudio'
+                  $report=Get-Content -Raw (Join-Path $root 'diagnostico.json') | ConvertFrom-Json
+                  if (!$report.servidor -or !$report.video -or !$report.configuracao -or !$report.worker -or !$report.ffmpeg) {throw 'Diagnostico incompleto'}
+                  foreach ($item in '.env','versao.txt','Abrir_ZFlow.bat','Configurar redes.bat') {
+                    if (!(Test-Path -LiteralPath (Join-Path $root $item))) {throw "Falta $item"}
+                  }
+                  $providers=(Invoke-RestMethod http://127.0.0.1:8000/api/accounts -WebSession $login).providers
+                  if ($providers.YouTube.missing -contains 'ZFLOW_TOKEN_KEY') {throw 'Chave local ausente'}
+                  if ($providers.TikTok.missing -notcontains 'ZFLOW_URL com HTTPS') {throw 'Diagnostico HTTPS incorreto'}
+                  $again=Start-Process -FilePath 'cmd.exe' -WorkingDirectory $root -ArgumentList '/d /c Abrir_ZFlow.bat --no-browser' -PassThru
+                  if (!$again.WaitForExit(15000) -or $again.ExitCode -ne 0) {throw 'Falha ao reabrir'}
+                  $health=Invoke-RestMethod http://127.0.0.1:8000/api/health
+                  if (!$health.worker -or !$health.ffmpeg) {throw 'Worker ou FFmpeg indisponivel'}
+                  Write-Host 'API e worker ativos. Video, configuracao, diagnostico e reabertura validados.'
+                  return
                 }
               } catch { if ($null -ne $session) { throw }; Write-Host $_.Exception.Message }
               Start-Sleep 2
