@@ -25,7 +25,7 @@ def whisper():
     os.environ.update(HF_HUB_DISABLE_TELEMETRY="1", HF_HUB_DISABLE_IMPLICIT_TOKEN="1",
                       HF_HUB_DISABLE_XET="1", DO_NOT_TRACK="1")
     subprocess.run([sys.executable, "-m", "pip", "install", "--only-binary=:all:",
-                    "--disable-pip-version-check", "faster-whisper==1.2.1"], check=True)
+                    "--disable-pip-version-check", "faster-whisper==1.2.1", "av==16.0.1"], check=True)
     from huggingface_hub import snapshot_download
     from faster_whisper import WhisperModel
     folder = snapshot_download(repo_id=ASR, token=False, max_workers=2,
