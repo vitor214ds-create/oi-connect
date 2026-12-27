@@ -38,6 +38,10 @@ class SocialError(Exception):
 def init():
     with db() as c:
         c.executescript("""
+          CREATE TABLE IF NOT EXISTS audience_log(
+            seq INTEGER PRIMARY KEY,uid TEXT NOT NULL,pid TEXT NOT NULL,
+            observed INTEGER NOT NULL,counts TEXT NOT NULL);
+          CREATE INDEX IF NOT EXISTS audience_idx ON audience_log(uid,pid,seq);
           CREATE TABLE IF NOT EXISTS social_state(
             nonce TEXT PRIMARY KEY, uid TEXT, platform TEXT, expires INTEGER);
           CREATE TABLE IF NOT EXISTS social_accounts(
@@ -508,8 +512,47 @@ def metrics(pid:str,req:Request):
         p,_,token=credentials(uid,item["account"])
         if p!=item["platform"] or not re.fullmatch(r"[A-Za-z0-9_-]+",item["remote_id"]):
             raise HTTPException(400,"Verifique o identificador da publicação.")
-        return {"metrics":measurements(p,token,item["remote_id"]),"at":int(time.time())}
+        counts=measurements(p,token,item["remote_id"])
+        observed=int(time.time())
+        if counts:
+            with db() as c:
+                c.execute("INSERT INTO audience_log(uid,pid,observed,counts) VALUES(?,?,?,?)",
+                          (uid,pid,observed,json.dumps(counts)))
+        return {"metrics":counts,"at":observed}
     except SocialError as e:
         raise HTTPException(400,str(e)) from None
     except (ValueError,KeyError,AttributeError,TypeError):
         raise HTTPException(400,"Métricas indisponíveis para esta conta.") from None
+
+def snapshots(c,uid,account=None):
+    """At most one measurement per publication, including legitimate zeroes."""
+    sql="""SELECT p.id,p.actual,m.observed,m.counts FROM publications p
+           JOIN audience_log m ON m.seq=(
+             SELECT max(seq) FROM audience_log WHERE uid=p.uid AND pid=p.id)
+           WHERE p.uid=? AND p.status='published' AND p.actual IS NOT NULL"""
+    args=[uid]
+    if account is not None:
+        sql+=" AND p.account=?"
+        args.append(account)
+    for row in c.execute(sql,args):
+        yield dict(pid=row["id"],actual=row["actual"],at=row["observed"],
+                   metrics=json.loads(row["counts"]))
+
+
+@router.get("/api/social/insights")
+def latest_metrics(req:Request):
+    uid=user(req)
+    with db() as c:
+        return {"items":list(snapshots(c,uid))}
+
+
+@router.get("/api/social/insights/{pid}")
+def metric_history(pid:str,req:Request,before:int|None=None):
+    uid=user(req)
+    with db() as c:
+        rows=c.execute("""SELECT m.seq,m.observed,m.counts FROM audience_log m
+            JOIN publications p ON p.id=m.pid AND p.uid=m.uid
+            WHERE m.uid=? AND m.pid=? AND p.status='published' AND (? IS NULL OR m.seq<?)
+            ORDER BY m.seq DESC LIMIT 101""",(uid,pid,before,before)).fetchall()
+        return {"items":[dict(at=r["observed"],metrics=json.loads(r["counts"])) for r in rows[:100]],
+                "before":rows[99]["seq"] if len(rows)>100 else None}

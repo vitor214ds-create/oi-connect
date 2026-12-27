@@ -49,7 +49,18 @@ def main():
     load_dotenv(ROOT / ".env")
     if not all(shutil.which(cmd) for cmd in ("ffmpeg", "ffprobe")):
         sys.exit("Instale FFmpeg com FFprobe e adicione ambos ao PATH.")
-    server = uvicorn.Server(uvicorn.Config("app:app", host="127.0.0.1", port=8000, access_log=False))
+    private=os.getenv("ZFLOW_CONTAINER")=="1"
+    if private:
+        from urllib.parse import urlsplit
+        origin=urlsplit(os.getenv("ZFLOW_URL",""))
+        if not origin.hostname or origin.username or origin.query or origin.fragment or origin.path not in ("","/"):
+            sys.exit("Defina a origem do estúdio em ZFLOW_URL.")
+        if origin.scheme!="https" and not (origin.scheme=="http" and origin.hostname in {"127.0.0.1","localhost"}):
+            sys.exit("Para acesso externo use HTTPS.")
+        if len(os.getenv("ZFLOW_INVITE","").strip())<24:
+            sys.exit("Defina ZFLOW_INVITE privado com 24 caracteres ou mais.")
+    server = uvicorn.Server(uvicorn.Config("app:app",host="0.0.0.0" if private else "127.0.0.1",
+        port=int(os.getenv("PORT","8000")) if private else 8000, access_log=False))
     stop = threading.Event()
     worker = threading.Thread(target=supervise, args=(server, stop, not args.no_browser))
     worker.start()

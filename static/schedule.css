@@ -25,3 +25,8 @@
 .agenda .week-grid button{padding:4px;font-size:12px;white-space:normal}
 .agenda .week-grid .publication{padding-left:2px}
 .agenda :is(th,td){padding:10px;border-bottom:1px solid #34394a;text-align:left}
+.agenda .insight-table{max-height:48vh;overflow:auto;margin-bottom:22px}
+.agenda .insight-table thead{position:sticky;top:0;background:#191e2c}
+.agenda .insight-table table{width:100%;min-width:680px;border-collapse:collapse}
+.agenda .insight-table td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.agenda .insight-table th{min-width:90px;overflow-wrap:anywhere}

@@ -1,0 +1,13 @@
+**
+!requirements.txt
+!app.py
+!backup.py
+!core.py
+!google_login.py
+!media_engine.py
+!schedule.py
+!social.py
+!start.py
+!worker.py
+!static
+!static/**

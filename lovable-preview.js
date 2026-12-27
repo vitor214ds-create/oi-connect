@@ -1,12 +1,14 @@
 // Somente no build do Lovable. Nenhum token ou arquivo vai para um servidor.
 const localView={media:[],jobs:[],accounts:[],posts:[],events:[],email:'Prévia',paused:false,settings:{diskAlert:false},free:0,used:0,worker:false,limit:2147483648}
 async function api(url,body){
+ if(url==='/api/access')return {}
  if(url==='/api/session')return {active:true}
  if(url==='/api/state')return localView
  if(url==='/api/settings'){
    Object.assign(localView.settings,body)
    return localView.settings
  }
+ if(url==='/api/social/insights')return {items:[]}
  if(url==='/api/accounts')return {accounts:[],providers:Object.fromEntries(['Instagram','Facebook','YouTube','Pinterest'].map(k=>[k,{configured:false,scope:'Consulte o guia de redes no aplicativo local.'}]))}
  throw Error('Esta ação requer o Z Flow Studio aberto no computador.')
 }

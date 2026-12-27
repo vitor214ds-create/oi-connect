@@ -10,7 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.background import BackgroundTask
 from PIL import Image, ImageOps
 from core import DATA,URL,db,user,digest,ident,folder,source,options,enqueue,event
-import core,schedule,social,media_engine
+import core,schedule,social,media_engine,google_login
 
 STATIC=Path(__file__).resolve().parent/'static'
 LIMIT=int(os.getenv('ZFLOW_MAX_MB','2048'))*1048576
@@ -20,19 +20,21 @@ work=threading.BoundedSemaphore(2)
 @asynccontextmanager
 async def lifespan(app):
     core.init()
+    google_login.init()
     social.init()
     schedule.init()
     yield
 
 app=FastAPI(title='Z Flow Studio',lifespan=lifespan,docs_url=None,redoc_url=None)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=[urlsplit(URL).hostname,'localhost','127.0.0.1','testserver'])
+app.include_router(google_login.router)
 app.include_router(schedule.router)
 app.include_router(social.router)
 
 @app.middleware('http')
 async def safe(request,call_next):
     if request.method not in ('GET','HEAD'):
-        if request.headers.get('origin',URL) not in {URL,'http://localhost:8000','http://127.0.0.1:8000'} or request.headers.get('sec-fetch-site')=='cross-site':
+        if request.headers.get('origin',URL) not in ({URL} if URL.startswith('https:') else {URL,'http://localhost:8000','http://127.0.0.1:8000'}) or request.headers.get('sec-fetch-site')=='cross-site':
             return JSONResponse({'detail':'Origem recusada.'},403)
         if not request.headers.get('content-length','0').isdigit() or int(request.headers.get('content-length',0))>12*1048576:
             return JSONResponse({'detail':'Envie em blocos de até 8 MB.'},413)
@@ -78,6 +80,9 @@ def auth(action:str,b:dict,response:Response,request:Request):
         row=c.execute('select * from users where email=?',(email,)).fetchone()
         salt=os.urandom(16)
         if action=='register':
+            invite=os.getenv('ZFLOW_INVITE','')
+            if invite and not secrets.compare_digest(digest(invite),digest(str(b.get('invite','')))):
+                raise HTTPException(403,'Código de convite inválido.')
             check(not row,'E-mail já cadastrado.')
             uid=ident()
             recovery=secrets.token_urlsafe(24)
@@ -110,7 +115,12 @@ def state(uid=Depends(user)):
         jobs=rows('select j.id,j.status,j.media_id,j.progress,j.priority,j.attempts,j.created,j.started,j.finished,j.error,m.name from jobs j join media m on m.id=j.media_id where j.uid=? order by j.created desc')
         events=rows('select message,created from events where uid=? order by created desc limit 200')
         beat=c.execute('select max(ts) from heartbeat').fetchone()[0] or 0
-    used=sum(f.stat().st_size for f in folder(uid).iterdir() if f.is_file() and not f.name.endswith(('.upload','.part.mp4','.preview.mp4')))
+    used=0
+    for f in folder(uid).iterdir():
+        if f.name.endswith(('.upload','.part.mp4','.preview.mp4','.zip')): continue
+        try:
+            if f.is_file(): used+=f.stat().st_size
+        except FileNotFoundError: continue
     return dict(media=media,jobs=jobs,email=u[0],settings=json.loads(u[1]),paused=bool(u[2]),events=events,used=used,free=shutil.disk_usage(DATA).free,worker=time.time()-beat<20,accounts=social.list_accounts(uid),posts=schedule.posts(uid),limit=LIMIT)
 
 @app.post('/api/settings')
@@ -269,6 +279,17 @@ def transcribe(b:dict,uid=Depends(user)):
 @app.get('/')
 def home(): return FileResponse(STATIC/'index.html')
 app.mount('/static',StaticFiles(directory=STATIC))
+
+@app.get('/api/access')
+def access():
+    return {'google':google_login.enabled(),'invite':bool(os.getenv('ZFLOW_INVITE'))}
+
+@app.get('/api/health')
+def health():
+    with db() as c:
+        last=c.execute("SELECT ts FROM heartbeat WHERE name='worker'").fetchone()
+    online=bool(last and 0<=time.time()-last[0]<20)
+    return {'server':True,'worker':online,'ffmpeg':bool(shutil.which('ffmpeg') and shutil.which('ffprobe'))}
 
 @app.get('/api/session')
 def session(request:Request):

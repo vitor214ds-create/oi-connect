@@ -4,6 +4,7 @@ Call init() once, then tick() from a dedicated worker. A timeout after handing
 media to a provider requires reconciliation, never an automatic second upload.
 """
 import hashlib
+from statistics import median
 import json
 import time
 from datetime import date, datetime, time as clock, timedelta, timezone
@@ -119,7 +120,7 @@ class Plan(BaseModel):
     media_url: str = Field("",max_length=2048)
     late: Literal["hold","cancel","next","send"]="hold"
     grace: int = Field(60,ge=1,le=10080)
-    mode: Literal["sequence","balanced","fill"]="sequence"
+    mode: Literal["sequence","balanced","fill","history"]="sequence"
     consent: bool=False
     signature: str=""
 
@@ -144,7 +145,31 @@ def eligible(network,info,size):
         check(len(info["title"])<=100,"Limite o título a 100 caracteres.")
 
 
-def build(c,uid,q,accounts):
+def historical_slots(c,uid,account,platform,tz,slots,count):
+    """Rank only comparable slots within each account. Never substitute a cross-network score."""
+    key={"YouTube":"Visualizações","Facebook":"Curtidas","Instagram":"Curtidas",
+         "Pinterest":"Impressões"}.get(platform)
+    zone=ZoneInfo(tz)
+    def hour(stamp):
+        return datetime.fromtimestamp(stamp,zone).hour
+    fallback=sorted(slots[i*len(slots)//count] for i in range(count)) if len(slots)>count else slots
+    if not account or not key:
+        return fallback,"Distribuição equilibrada. O destino assistido não fornece histórico pela API."
+    samples={}
+    for row in social.snapshots(c,uid,account):
+        if key in row["metrics"] and row["actual"]<=row["at"] and row["actual"]>=now()-180*86400:
+            samples.setdefault(hour(row["actual"]),[]).append(row["metrics"][key])
+    eligible={hour(stamp) for stamp in slots}
+    scores={h:median(values) for h,values in samples.items() if h in eligible and len(values)>=3}
+    if len(scores)<2 or len(set(scores.values()))<2:
+        return fallback,("Distribuição equilibrada. São necessárias duas horas disponíveis com medianas "
+                         "diferentes e ao menos três publicações medidas por hora nos últimos 180 dias.")
+    order=sorted(slots,key=lambda stamp:(-scores.get(hour(stamp),-1),stamp))
+    detail=" · ".join(f"{h:02}h ({len(samples[h])} posts) = {scores[h]:g}" for h in sorted(scores))
+    return sorted(order[:count]),"Mediana por hora de confirmação · "+key+" · "+detail
+
+
+def build(c,uid,q,accounts,notes=None):
     days = (q.end-q.start).days+1
     check(1<=days<=366,"Selecione um período entre 1 e 366 dias.")
     check(len(q.ids)==len(set(q.ids)),"Há vídeos repetidos.")
@@ -176,10 +201,14 @@ def build(c,uid,q,accounts):
                     conflicts+=1
                     continue
                 slots.append(stamp)
-                if q.mode!="balanced" and len(slots)>=len(q.ids):
+                if q.mode not in ("balanced","history","fill") and len(slots)>=len(q.ids):
                     break
-            if q.mode!="balanced" and len(slots)>=len(q.ids):
+            if q.mode not in ("balanced","history","fill") and len(slots)>=len(q.ids):
                 break
+        if q.mode=="history":
+            slots,note=historical_slots(c,uid,target.account,network,q.tz,slots,len(q.ids))
+            if notes is not None:
+                notes.append(network+" · "+accounts.get(target.account,{}).get("name","Assistida")+" · "+note)
         if q.mode=="balanced" and len(slots)>len(q.ids):
             slots=[slots[i*len(slots)//len(q.ids)] for i in range(len(q.ids))]
         if q.mode=="fill":
@@ -228,11 +257,12 @@ def create(uid,q,commit):
                   "Esse lote já foi agendado.")
         for mid in q.ids:
             check(authorized(c,uid,mid),'Confirme o uso autorizado do original em Biblioteca antes de agendar.')
-        rows,conflicts,missing=build(c,uid,q,accounts)
+        notes=[]
+        rows,conflicts,missing=build(c,uid,q,accounts,notes)
         signature=hashlib.sha256(json.dumps([uid,rows],sort_keys=True).encode()).hexdigest()
         if not commit:
             return {"rows":[{k:r[k] for k in ("media_id","title","platform","account","due")} for r in rows],
-                    "signature":signature,"conflicts":conflicts,"missing":missing}
+                    "signature":signature,"conflicts":conflicts,"missing":missing,"notes":notes}
         check(not missing,"Faltam horários para alguns vídeos. Estenda o período ou reduza a seleção.")
         check(rows and signature==q.signature,"Os horários mudaram. Atualize a prévia.")
         c.execute("INSERT INTO pub_batches VALUES (?,?)",(uid,signature))

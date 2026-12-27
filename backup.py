@@ -74,6 +74,8 @@ def restore(archive, target):
             with c:
                 c.execute("DELETE FROM sessions")
                 c.execute("DELETE FROM social_state")
+                if c.execute("select 1 from sqlite_master where type='table' and name='google_flows'").fetchone():
+                    c.execute("DELETE FROM google_flows")
                 c.execute("DELETE FROM heartbeat")
                 c.execute("UPDATE publications SET status='paused',reason='Revise após a restauração.' WHERE status='scheduled'")
                 c.execute("UPDATE publications SET status='uncertain',reason='Confira o envio na rede.' WHERE status='sending'")

@@ -45,7 +45,7 @@ async function schedulePage(root) {
     <div class="row">${[0,1,7,15,30].map(n=>`<button type="button" data-days="${n}">${n<2?['Hoje','Amanhã'][n]:n+' dias'}</button>`).join('')}</div>
     <div class="fields"><label>Início<input required type="date" name="start" value="${today}"></label><label>Fim<input required type="date" name="end" value="${add(today,6)}"></label>${selectZone}
     <label>Vídeos por dia por conta<input name="limit" type="number" min="1" max="96" value="10" required></label>
-    <label>Distribuição<select name="mode"><option value="sequence">Sequencial sem repetição</option><option value="balanced">Equilibrada</option><option value="fill">Preencher horários repetindo vídeos</option></select></label>
+    <label>Distribuição<select name="mode"><option value="sequence">Sequencial sem repetição</option><option value="balanced">Equilibrada</option><option value="history">Desempenho histórico por conta</option><option value="fill">Preencher horários repetindo vídeos</option></select></label>
     <label>Ordem<select name="order"><option>Seleção na lista</option><option>Categoria</option><option>Nome</option></select></label>
     <label>Se houver atraso<select name="late"><option value="hold">Pausar para revisar</option><option value="send">Executar assim que possível</option><option value="next">Próximo quarto de hora livre</option><option value="cancel">Cancelar</option></select></label>
     <label>Tolerância em minutos<input type="number" name="grace" min="1" max="10080" value="60" required></label></div>
@@ -116,6 +116,7 @@ async function schedulePage(root) {
       const count=Object.keys(net).map(name=>[name,rows.filter(x=>x.platform===name).length]).filter(x=>x[1])
       $('#plan').innerHTML=`<article class="card"><h3>5 · Revisão final</h3><b>${q.ids.length} vídeo(s) · ${rows.length} horários · ${manual} assistidos · ${rows.length-manual} automáticos</b>
       <p>${count.map(x=>x.join(' · ')).join(' / ')} · ${r.conflicts} conflitos pulados · ${r.missing} itens sem vaga · ${Math.max(0,rows.length-new Set(rows.map(x=>x.media_id+x.platform+x.account)).size)} repetições no mesmo destino</p>
+      ${(r.notes||[]).map(note=>'<p>'+esc(note)+'</p>').join('')}
       <div class="scroller">${rows.map(x=>`<p>${show(x.due)} · ${x.platform} · ${esc(acct(x.account))} · ${esc(x.title)}</p>`).join('')}</div>
       ${rows.length&&!r.missing?'<label class="check"><input type="checkbox" id="approve"> Tenho os direitos do conteúdo e autorizo os envios automáticos indicados, nos horários e condições revisados.</label><button id="commit" class="primary" disabled>Confirmar programação</button>':'Escolha datas futuras e horários livres.'}</article>`
       $('#plan').scrollIntoView({block:'start'})
@@ -146,7 +147,48 @@ async function schedulePage(root) {
     ${calendar?'<div class="row"><button id="prev" aria-label="Anterior">‹</button><input id="when" type="date" aria-label="Data"><button id="next" aria-label="Próximo">›</button><button id="today">Hoje</button></div>':''}
     ${reports?'':'<div class="row"><button id="shift">Mover em lote</button><button id="pause">Pausar seleção</button><small>Selecione na lista para alterar em lote.</small></div>'}
     </div><div id="results"></div><dialog aria-label="Detalhes"></dialog>`
-  const metrics={}
+  const metrics={}, observed={}
+  if(reports){
+    for(const row of (await api('/api/social/insights')).items){
+      metrics[row.pid]=row.metrics
+      observed[row.pid]=row.at
+    }
+  }
+  const fmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2})
+  function compareAudience(start,finish){
+    const valid=start&&finish&&start<=finish
+    const earlier=valid?add(start,-((Date.parse(finish)-Date.parse(start))/86400000+1)):''
+    const grouped=new Map()
+    for(const p of data){
+      if(!metrics[p.id]||!p.actual||!matches(p))continue
+      const d=day(p.actual)
+      if((finish&&d>finish)||(start&&d<(earlier||start)))continue
+      const period=valid&&d<start?1:0
+      const hour=local(p.actual).slice(11,13)+'h'
+      const content=fileName(p.media_id)
+      const name=state.media.find(v=>v.id===content)?.name||p.title
+      for(const [metric,value] of Object.entries(metrics[p.id])){
+        for(const label of ['Hora · '+hour,'Conteúdo · '+name+' · '+content.slice(0,6)]){
+          const key=JSON.stringify([label,p.platform,p.account,metric])
+          if(!grouped.has(key))grouped.set(key,{label,network:p.platform+' · '+acct(p.account),metric,totals:[0,0],counts:[0,0]})
+          const group=grouped.get(key)
+          group.totals[period]+=value;group.counts[period]++
+        }
+      }
+    }
+    if(!grouped.size)return '<p>Sem leituras para estas datas de confirmação. Consulte as métricas de uma publicação automática.</p>'
+    const html=[...grouped.values()].sort((a,b)=>a.label.localeCompare(b.label)).map(g=>{
+      const avg=i=>g.totals[i]/g.counts[i]
+      const summary=i=>g.counts[i]?fmt.format(avg(i))+' ('+g.counts[i]+')':'—'
+      const delta=g.counts.every(Boolean)?fmt.format(avg(0)-avg(1)):'—'
+      return `<tr><th>${esc(g.label)}</th><td>${esc(g.network)}</td><td>${esc(g.metric)}</td><td>${summary(0)}</td>${valid?'<td>'+summary(1)+'</td><td>'+delta+'</td>':''}</tr>`
+    }).join('')
+    return `<h3>Audiência por data de confirmação</h3>
+      <p>Média por publicação e quantidade entre parênteses. Última leitura acumulada de cada publicação. Conteúdos mais antigos tiveram mais tempo de exposição. Ausência de dados aparece como traço.</p>
+      <p>${valid?'Comparação com '+earlier+' a '+add(start,-1)+' · diferença absoluta entre as médias.':'Escolha datas de início e fim para comparar com o período anterior.'}</p>
+      <div class="scroll-x insight-table"><table><thead><tr><th>Grupo</th><th>Conta</th><th>Métrica</th><th>Seleção</th>${valid?'<th>Anterior</th><th>Diferença</th>':''}</tr></thead><tbody>${html}</tbody></table></div>`
+  }
+  const matches=p=>(!$('#network').value||$('#network').value===p.platform)&&(!$('#status').value||$('#status').value===p.status)&&(!$('#dest').value||$('#dest').value===p.destination)&&(!$('#brand').value||$('#brand').value===p.brand)
   const panel=$('#results'),dlg=$('dialog')
   let shown=[],visibleCount=60
   const mutable=p=>['scheduled','failed','paused','manual'].includes(p.status)
@@ -171,7 +213,7 @@ async function schedulePage(root) {
         finish=add(start,6)
       }else finish=add(start,view==='Dia'?0:13)
     }
-    shown=data.filter(p=>(!$('#network').value||$('#network').value===p.platform)&&(!$('#status').value||$('#status').value===p.status)&&(!$('#dest').value||$('#dest').value===p.destination)&&(!$('#brand').value||$('#brand').value===p.brand)&&(!start||day(p.due)>=start)&&(!finish||day(p.due)<=finish))
+    shown=data.filter(p=>matches(p)&&(!start||day(p.due)>=start)&&(!finish||day(p.due)<=finish))
     if(reports){
       const totals=(a,s)=>a.filter(p=>p.status===s).length
       const summary=a=>[a.length,...['published','manual_done','failed','uncertain','scheduled'].map(s=>totals(a,s))].map(n=>'<td>'+n+'</td>').join('')
@@ -183,9 +225,9 @@ async function schedulePage(root) {
         prior=group('Período anterior · '+prev+' a '+add(start,-1),data.filter(p=>day(p.due)>=prev&&day(p.due)<start&&(!$('#network').value||$('#network').value===p.platform)&&(!$('#dest').value||$('#dest').value===p.destination)&&(!$('#status').value||$('#status').value===p.status)&&(!$('#brand').value||$('#brand').value===p.brand)))
       }
       const confirmed=shown.filter(p=>p.status==='published')
-      const audience=confirmed.map(p=>`<p>${esc(p.title)} · ${p.platform} · ${show(p.due)} <button data-query="${p.id}">Consultar métricas</button> ${metrics[p.id]?Object.entries(metrics[p.id]).map(([k,v])=>esc(k)+' '+v).join(' · ')||'Sem dados disponíveis':''}</p>`).join('')
+      const audience=confirmed.map(p=>`<p>${esc(p.title)} · ${p.platform} · ${show(p.due)} <button data-query="${p.id}">Consultar métricas</button> ${observed[p.id]?'<button data-history="'+p.id+'">Histórico</button> '+show(observed[p.id]*1000)+' · ':''}${metrics[p.id]?Object.entries(metrics[p.id]).map(([k,v])=>esc(k)+' '+v).join(' · ')||'Sem dados disponíveis':''}</p>`).join('')
       panel.innerHTML=`<div class="card"><h3>Operação por data programada</h3><div class="scroll-x"><table><thead><tr><th>Rede ou período</th><th>Total</th><th>Via API</th><th>Manuais concluídos</th><th>Falhas</th><th>Incertos</th><th>Agendados</th></tr></thead>
-      <tbody>${group('Seleção',shown)}${prior}${Object.keys(net).map(n=>group(n,shown.filter(p=>p.platform===n))).join('')}</tbody></table></div>${audience||'<p>Sem métricas de audiência sincronizadas. Alcance e engajamento não podem ser estimados.</p>'}</div>`
+      <tbody>${group('Seleção',shown)}${prior}${Object.keys(net).map(n=>group(n,shown.filter(p=>p.platform===n))).join('')}</tbody></table></div>${compareAudience(start,finish)}<h3>Coleta sob demanda</h3>${audience||'<p>Sem métricas de audiência sincronizadas. Alcance e engajamento não podem ser estimados.</p>'}</div>`
       return
     }
     if(view==='Lista'||view==='Linha do tempo'||view==='Dia'){
@@ -240,9 +282,31 @@ async function schedulePage(root) {
   draw()
   if(reports){
     panel.onclick=safe(async e=>{
+      const history=e.target.dataset.history
+      if(history){
+        const p=data.find(p=>p.id===history)
+        dlg.innerHTML='<button id="done">Fechar</button><h2>'+esc(p.title)+'</h2><div id="samples"></div><button id="older">Mais antigas</button>'
+        $('#done').onclick=()=>dlg.close()
+        let before=null
+        const load=async()=>{
+          const result=await api('/api/social/insights/'+history+(before?'?before='+before:''))
+          $('#samples').insertAdjacentHTML('beforeend',result.items.map(r=>'<p>'+show(r.at*1000)+' · '+Object.entries(r.metrics).map(([k,v])=>esc(k)+' '+fmt.format(v)).join(' · ')+'</p>').join(''))
+          before=result.before
+          $('#older').hidden=!before
+        }
+        $('#older').onclick=safe(load)
+        await load()
+        dlg.showModal()
+        return
+      }
       const id=e.target.dataset.query
       if(!id)return
-      metrics[id]=(await api('/api/social/metrics/'+id,{})).metrics
+      e.target.disabled=true
+      let r
+      try{r=await api('/api/social/metrics/'+id,{})}finally{e.target.disabled=false}
+      if(!Object.keys(r.metrics).length)return toast('Sem métricas nesta consulta. Leituras anteriores preservadas.')
+      metrics[id]=r.metrics
+      observed[id]=r.at
       draw()
     })
     return

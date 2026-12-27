@@ -21,10 +21,13 @@ async function api(url,body){
  return d
 }
 async function saveSettings(patch){state.settings=await api('/api/settings',patch)}
+let accessOptions={}
 function login(mode='login'){
  selected.clear();document.body.classList.remove('open')
  const title={login:'Boas-vindas de volta',register:'Crie seu espaço',recover:'Recupere seu acesso'}[mode]
  app.innerHTML=`<div class="login"><div class="showcase"><img src="/static/art.svg" alt=""><h2>Da edição à publicação.</h2><p>Organize os vídeos e programe sua semana em um só lugar.</p></div><section>${brand}<h1>${title}</h1><p>Seus arquivos ficam no computador do servidor.</p><form><label>E-mail<input type="email" required autocomplete="email" placeholder="voce@exemplo.com" name="email"></label>${mode==='recover'?'<label>Código de recuperação<input name="code" required></label>':''}<label>${mode==='recover'?'Nova senha':'Senha'}<input type="password" required minlength="10" maxlength="256" placeholder="Pelo menos 10 caracteres" autocomplete="${mode==='login'?'current':'new'}-password" name="password"></label><button class="primary">${mode==='login'?'Entrar no estúdio':mode==='register'?'Criar conta':'Alterar senha'} →</button></form><footer>${mode==='login'?'<button class="ghost" data-auth="register">Criar conta</button><button class="ghost" data-auth="recover">Esqueci a senha</button>':'<button class="ghost" data-auth="login">Voltar ao login</button>'}</footer></section></div>`
+ if(mode==='login'&&accessOptions.google)$('form').insertAdjacentHTML('afterend','<a class="btn" href="/api/login/google/start">Entrar com Google</a>')
+ if(mode==='register'&&accessOptions.invite)$('form button').insertAdjacentHTML('beforebegin','<label>Convite do estúdio<input name="invite" required type="password" autocomplete="off"></label>')
  app.querySelectorAll('[data-auth]').forEach(b=>b.onclick=()=>login(b.dataset.auth))
  $('form').onsubmit=async e=>{
   e.preventDefault()
@@ -140,4 +143,7 @@ setInterval(async()=>{
  }catch{if($('#health'))$('#health').textContent='Servidor desconectado'}
  finally{polling=false}
 },4000)
-api('/api/session').then(r=>r.active?start():login()).catch(e=>{login();toast(e.message)})
+Promise.all([api('/api/session'),api('/api/access')]).then(([session,options])=>{
+ accessOptions=options
+ return session.active?start():login()
+}).catch(e=>{login();toast(e.message)})

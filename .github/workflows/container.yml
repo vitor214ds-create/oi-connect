@@ -1,0 +1,39 @@
+name: Servidor privado
+on:
+  push:
+    paths: ['Dockerfile','compose.yaml','.dockerignore','app.py','start.py','worker.py','.github/workflows/container.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Construir e testar persistência sem publicar imagem
+        run: |
+          set -eu
+          echo "ZFLOW_INVITE=$(openssl rand -hex 24)" > .env
+          echo "ZFLOW_URL=http://127.0.0.1:8000" >> .env
+          docker compose up --build -d --wait --wait-timeout 100
+          . ./.env
+          base=http://127.0.0.1:8000/api
+          curl -fsS "$base/health"
+          curl -fsS -c /tmp/session -H 'Content-Type: application/json' -d "{\"email\":\"ci@example.org\",\"password\":\"test-local-000\",\"invite\":\"$ZFLOW_INVITE\"}" "$base/auth/register" >/dev/null
+          ffmpeg -v error -f lavfi -i color=c=blue:s=180x320:d=1 -c:v libx264 /tmp/demo.mp4
+          key=$(sha256sum /tmp/demo.mp4 | cut -d' ' -f1)
+          size=$(stat -c%s /tmp/demo.mp4)
+          curl -fsS -b /tmp/session -F file=@/tmp/demo.mp4 "$base/upload/$key?offset=0&total=$size"
+          id=$(curl -fsS -b /tmp/session -H 'Content-Type: application/json' -d "{\"name\":\"demo.mp4\",\"size\":$size,\"authorized\":true}" "$base/finish/$key" | jq -r .id)
+          curl -fsS -b /tmp/session -H 'Content-Type: application/json' -d "{\"ids\":[\"$id\"],\"config\":{}}" "$base/render"
+          docker compose up -d --force-recreate --wait --wait-timeout 100
+          for n in {1..30}; do
+            if curl -fsS -b /tmp/session "$base/state" | jq -e '.worker and (.jobs[0].status=="ready") and (.media|length==1)'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - if: failure()
+        run: docker compose logs --tail 70

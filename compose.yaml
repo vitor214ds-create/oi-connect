@@ -1,0 +1,22 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ZFLOW_CONTAINER: "1"
+      ZFLOW_DATA: /var/lib/zflow
+      PORT: "8000"
+      ZFLOW_INVITE: ${ZFLOW_INVITE:?Defina um convite privado no .env}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - studio-data:/var/lib/zflow
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+volumes:
+  studio-data:
