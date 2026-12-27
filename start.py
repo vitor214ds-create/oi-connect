@@ -1,5 +1,6 @@
 """Execute python start.py [--no-browser]."""
 import argparse
+from contextlib import contextmanager
 import logging
 import os
 from pathlib import Path
@@ -59,9 +60,21 @@ def main():
             sys.exit("Para acesso externo use HTTPS.")
         if len(os.getenv("ZFLOW_INVITE","").strip())<24:
             sys.exit("Defina ZFLOW_INVITE privado com 24 caracteres ou mais.")
-    server = uvicorn.Server(uvicorn.Config("app:app",host="0.0.0.0" if private else "127.0.0.1",
-        port=int(os.getenv("PORT","8000")) if private else 8000, access_log=False))
     stop = threading.Event()
+
+    class StudioServer(uvicorn.Server):
+        @contextmanager
+        def capture_signals(self):
+            # Uvicorn replays SIGTERM on context exit. Reap the worker before that.
+            with super().capture_signals():
+                try:
+                    yield
+                finally:
+                    stop.set()
+                    worker.join()
+
+    server = StudioServer(uvicorn.Config("app:app",host="0.0.0.0" if private else "127.0.0.1",
+        port=int(os.getenv("PORT","8000")) if private else 8000, access_log=False))
     worker = threading.Thread(target=supervise, args=(server, stop, not args.no_browser))
     worker.start()
     try:

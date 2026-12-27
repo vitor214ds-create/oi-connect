@@ -80,5 +80,10 @@ if __name__=='__main__':
                 except OSError: time.sleep(.25)
             run()
         finally:
+            pids=[]
+            if sys.platform.startswith('linux'):
+                rows=subprocess.check_output(['ps','-eo','ppid=,pid='],text=True).splitlines()
+                pids=[pid for parent,pid in map(str.split,rows) if int(parent)==server.pid]
             server.terminate()
             server.wait(timeout=15)
+            assert not any(Path(f'/proc/{pid}').exists() for pid in pids), 'Worker órfão após SIGTERM'
