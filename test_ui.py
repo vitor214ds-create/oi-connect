@@ -1,10 +1,25 @@
 """Com a porta 8000 livre. Usa dados temporários e publicação assistida sem envio."""
-import os,sys,subprocess,time,tempfile,urllib.request
+import os,sys,subprocess,time,tempfile,urllib.request,shutil
+from contextlib import contextmanager,closing
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from test_flow import sample
 
 URL='http://127.0.0.1:8000'
+
+@contextmanager
+def tempdir_retry():
+    path=tempfile.mkdtemp()
+    try:
+        yield path
+    finally:
+        for attempt in range(20):
+            try:
+                shutil.rmtree(path)
+                break
+            except PermissionError:
+                if attempt==19: raise
+                time.sleep(.5)
 
 def run(tmp):
     with sync_playwright() as pw:
@@ -35,11 +50,12 @@ def run(tmp):
         page.get_by_text('Prévia renderizada',exact=False).wait_for()
         page.click('#ze-export')
         import sqlite3
-        with sqlite3.connect(Path(tmp)/'studio.db') as db:
+        with closing(sqlite3.connect(Path(tmp)/'studio.db')) as db:
             uid=db.execute("select id from users where email='qa@example.org'").fetchone()[0]
             for n in range(15):
                 db.execute("INSERT INTO social_accounts VALUES (?,?,?,?,?,?,?,?,?)",
                     (f"stub-{n}",uid,"Facebook",f"perfil-{n:02}","Nome igual","",None,0,b"stub"))
+            db.commit()
         page.click('[data-action=schedule]',timeout=60000)
         page.select_option('#pick-net','Facebook')
         page.fill('#pick-search','perfil-14')
@@ -93,11 +109,12 @@ def run(tmp):
 if __name__=='__main__':
     import socket,signal
     with socket.socket() as sock: sock.bind(('127.0.0.1',8000))
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempdir_retry() as tmp:
         from cryptography.fernet import Fernet
         env={**os.environ,'ZFLOW_DATA':tmp,'ZFLOW_URL':URL,'ZFLOW_TOKEN_KEY':Fernet.generate_key().decode(),
              'META_VERSION':'v23.0','META_CLIENT_ID':'stub','META_CLIENT_SECRET':'stub'}
-        server=subprocess.Popen([sys.executable,'start.py','--no-browser'],env=env)
+        flags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name=='nt' else 0
+        server=subprocess.Popen([sys.executable,'start.py','--no-browser'],env=env,creationflags=flags)
         try:
             for _ in range(60):
                 if server.poll()!=None: raise RuntimeError('Servidor indisponível.')
@@ -110,6 +127,10 @@ if __name__=='__main__':
             if sys.platform.startswith('linux'):
                 rows=subprocess.check_output(['ps','-eo','ppid=,pid='],text=True).splitlines()
                 pids=[pid for parent,pid in map(str.split,rows) if int(parent)==server.pid]
-            server.terminate()
+            if os.name=='nt':
+                server.send_signal(signal.CTRL_BREAK_EVENT)
+            else:
+                server.terminate()
             server.wait(timeout=15)
             assert not any(Path(f'/proc/{pid}').exists() for pid in pids), 'Worker órfão após SIGTERM'
+
