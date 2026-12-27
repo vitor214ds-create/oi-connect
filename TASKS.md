@@ -19,3 +19,6 @@
 - [x] Separar as pastas do Pinterest por perfil e bloquear identidade ambígua do YouTube.
 - [x] Vincular identidade do TikTok com Login Kit e manter a conclusão assistida.
 - [ ] Validar com clientes OAuth e perfis reais autorizados de cada rede.
+- [x] Validar inicialização, teste sintético de vídeo e reabertura do Windows em ambiente isolado.
+- [x] Criar configuração local por provedor, diagnóstico sem credenciais e backup antes da troca de versão.
+- [ ] Validar a instalação de pré-requisitos pelo WinGet em dispositivo sem dependências e conferir a janela de configuração no computador do operador.

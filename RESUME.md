@@ -7,3 +7,5 @@ Siga README.md para instalar. Execute os comandos de TEST_REPORT.md em ambiente 
 Após instalar, confira /api/health com server, worker e ffmpeg ativos. O editor rápido do Lovable funciona de forma independente. Consulte AI.md, GOOGLE.md e INSIGHTS.md para as opções adicionais. Não confunda o teste no executor de CI com a instalação pessoal. Verifique o acesso à hospedagem e a persistência antes de cogitar operação contínua.
 
 Inclua test_multi na execução de unittest. Verifique a seleção por ID em Criar publicação. Na prévia do Lovable os perfis são fictícios. Não confunda o vínculo de identidade do TikTok com permissão de envio.
+
+A revisão f561674 usa o assistente de redes no Windows. Inclua test_setup na bateria de testes. Consulte a saúde ao vivo e confira o arquivo diagnostico.json sem abrir ou copiar segredos. A Railway está acessível, sem autorização confirmada de uso de créditos para o estúdio.

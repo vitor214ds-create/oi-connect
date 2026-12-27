@@ -1,8 +1,8 @@
 {
   "project": "Z Flow Studio",
   "current_phase": "Homologação no dispositivo do operador e contas externas",
-  "last_completed_task": "Seleção de múltiplas contas, revisão de destino por ID e simulação de 15 perfis por rede.",
-  "next_task": "Verificar o servidor no Windows pessoal e homologar os vínculos reais. Validar a conta escolhida com autorização específica antes de postar.",
+  "last_completed_task": "Instalador com pré-verificação de vídeo, cópia de segurança, configuração de redes e diagnóstico confirmado em Windows Server.",
+  "next_task": "Executar o instalador no Windows pessoal, verificar a saúde e conectar provedores autorizados.",
   "completed_tasks": [
     "Base preservada",
     "18 telas",
@@ -20,7 +20,9 @@
     "Filtro, seleção e revisão dos perfis por rede",
     "Pastas independentes no Pinterest",
     "Identificação TikTok para envio manual",
-    "Seletor de demonstração no Lovable"
+    "Seletor de demonstração no Lovable",
+    "Configuração privada de redes e diagnóstico do Windows",
+    "Acesso à Railway restabelecido, sem implantação"
   ],
   "pending_tasks": [
     "Windows pessoal e instalação de pré-requisitos pelo WinGet",
@@ -31,7 +33,7 @@
     "OAuth e permissões reais",
     "Publicação de teste aprovada",
     "Métricas de contas reais",
-    "Railway exige nova autenticação e confirmação de disponibilidade gratuita com armazenamento persistente"
+    "Implantação externa depende de autorização de consumo e validação de capacidade."
   ],
   "known_errors": [
     "TestClient avisa sobre depreciação de httpx no ambiente local",
@@ -50,10 +52,14 @@
     "75 destinos sintéticos em cinco redes",
     "Chromium 52154288406 e 52154395850",
     "Windows 52154569499",
-    "Distribuição 52154569534 e suíte final 52154647241"
+    "Distribuição 52154569534 e suíte final 52154647241",
+    "42 testes locais",
+    "Windows 52158603422",
+    "Contêiner 52158563239",
+    "Linux, mídias, Chromium e prévia 52158603522"
   ],
-  "last_commit": "1b0bfb0d9fee13405e643095581c47f5c6152b7a",
+  "last_commit": "0d720ec3210d160eb848a3245c3bbac6a1ec0061",
   "deployment_status": "Editor rápido na prévia do Lovable, servidor privado testado em CI, sem hospedagem contínua ou postagem real.",
   "updated_at": "2026-12-27",
-  "application_revision": "0564861dcc68ce07926d039a4753a6b9e85e4cef"
+  "application_revision": "f5616746ccde18f35b953ca8393bb7ab60be1916"
 }

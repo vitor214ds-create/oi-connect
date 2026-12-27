@@ -9,3 +9,5 @@
 Atualização de dezembro de 2026. Editor de navegador, contêiner privado, login Google opcional e histórico de métricas implementados. A homologação de contas e da instalação do operador continua separada dos testes isolados.
 
 A seleção por perfil foi validada em ambiente isolado. A próxima homologação depende de identidade e escopos efetivos nos provedores. Conferir os destinos na prévia antes de qualquer teste de postagem.
+
+A distribuição Windows conta com pré-verificação automática. Faltam a validação no dispositivo final, as credenciais e os consentimentos externos. A hospedagem contínua exige decisão de orçamento e capacidade de armazenamento.

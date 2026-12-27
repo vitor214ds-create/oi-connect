@@ -36,3 +36,9 @@ docker compose up -d --wait
 ~~~
 
 Para acesso externo, primeiro configure domínio HTTPS, proxy no host, origem ZFLOW_URL correspondente e proteção de acesso. A configuração fornecida escuta somente em 127.0.0.1 no host. Os modelos de IA do computador não são incluídos na imagem. A hospedagem externa não foi ativada.
+
+## Atualização no Windows pelo instalador
+
+O instalador usa %LOCALAPPDATA%\ZFlowStudio como base. O arquivo .env dessa pasta tem precedência sobre o .env da revisão para chaves explicitamente preenchidas, mantendo a precedência do ambiente do processo. A primeira migração aceita uma única configuração anterior. Caso existam várias, identifique a que pertence ao banco antes de prosseguir. Se o banco já contiver vínculos, o verificador exige uma chave capaz de ler todos eles. Jamais gere outra chave para reparar uma perda. Proteja separadamente o .env e o ZIP do backup. O caminho do navegador é local. Não exponha a porta 8000 diretamente à internet.
+
+O diagnóstico cria mídia sintética com H.264 e AAC e verifica a disponibilidade do filtro de legendas. A abertura automática espera confirmação do servidor, worker e FFmpeg. Se outro processo ocupar a porta, o instalador não mata o processo. Não confie apenas em diagnostico.json depois de fechar a janela, pois o arquivo registra a última inicialização.

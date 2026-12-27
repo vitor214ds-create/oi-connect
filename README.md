@@ -6,7 +6,7 @@ Estúdio local de vídeo e programação de conteúdo em português. Projeto vin
 
 ## Instalação automática no Windows
 
-Abra [Instalar_ZFlow.bat](Instalar_ZFlow.bat) no GitHub, escolha baixar o arquivo bruto e execute-o no Windows. Se faltarem Python 3.12 ou FFmpeg, o instalador tenta obtê-los pelo WinGet, aceitando os termos dos pacotes e da fonte. Depois extrai a versão 0564861 em %LOCALAPPDATA%\ZFlowStudio, cria um ambiente virtual e chama Iniciar.bat. Para reabrir com os mesmos dados, use o mesmo instalador. O diretório de dados é %LOCALAPPDATA%\ZFlowStudio\data. Não há atualização automática. Mantenha o terminal aberto.
+Abra [Instalar_ZFlow.bat](Instalar_ZFlow.bat) no GitHub, escolha baixar o arquivo bruto e execute-o no Windows. Se faltarem Python 3.12 ou FFmpeg, o instalador tenta obtê-los pelo WinGet, aceitando os termos dos pacotes e da fonte. Depois extrai a versão f561674 em %LOCALAPPDATA%\ZFlowStudio, cria um ambiente virtual e chama Iniciar.bat. Para reabrir com os mesmos dados, use o mesmo instalador. O diretório de dados é %LOCALAPPDATA%\ZFlowStudio\data. Não há atualização automática. Mantenha o terminal aberto.
 
 ## Windows com instalação manual
 
@@ -62,3 +62,19 @@ Veja [IA local](AI.md), [login Google](GOOGLE.md), [histórico de métricas](INS
 4. O TikTok usa o perfil vinculado como referência. No horário, confira se o TikTok está aberto na conta correta e conclua manualmente. O mesmo vale para destinos assistidos sem vínculo.
 
 [Experimente o seletor no Lovable](https://id-preview--3ddd7fea-6a43-4f49-8172-48bbad82dd75.lovable.app/#create) com exemplos fictícios. A simulação não acessa sua biblioteca, credenciais ou contas reais.
+
+## Inicialização assistida no Windows
+
+O instalador verifica a porta 8000. Se o serviço já responder com os três indicadores ativos, abre o painel existente. Para atualizar, primeiro encerre a versão anterior com Ctrl+C, depois use o instalador novo. A abertura depende da conexão à internet para obter a versão e os pacotes necessários. A operação requer computador ligado e terminal aberto. O instalador não configura execução no login do Windows.
+
+Na pasta `%LOCALAPPDATA%\ZFlowStudio` ficam os seguintes itens.
+
+- `Abrir_ZFlow.bat` volta a abrir a instalação. O instalador também tenta criar um atalho na área de trabalho.
+- `diagnostico.json` mostra o último teste de vídeo, configuração e inicialização, sem credenciais. Confira a situação ao vivo em http://127.0.0.1:8000/api/health.
+- `Configurar redes.bat` abre um formulário local para os dados de aplicativo dos provedores. Campos vazios preservam os valores existentes. Reinicie o servidor após salvar. Nunca informe senhas pessoais nessa janela.
+- `.env` guarda a chave de acesso aos vínculos e as configurações dos provedores. Guarde uma cópia privada separada dos backups. Cada perfil Windows com acesso ao arquivo pode ler seu conteúdo.
+- `backups` recebe uma cópia do banco e dos arquivos antes de trocar a revisão, caso o banco já exista. Mantenha espaço livre e proteja esses arquivos. Em caso de erro a atualização deve ser interrompida para revisão.
+
+Na primeira instalação é preciso criar a conta local e guardar o código de recuperação. Para autorizar uma rede, consulte **Contas conectadas**. Cada cartão indica variáveis ausentes, retorno OAuth e portal do provedor. O painel mostra configuração local, sem comprovar a aprovação dos aplicativos. Use **Testar conexão** depois de autorizar. Enquanto não houver permissões, o fluxo assistido continua disponível.
+
+O [editor no navegador](https://id-preview--3ddd7fea-6a43-4f49-8172-48bbad82dd75.lovable.app/static/studio.html) funciona sem o servidor. Para usar os perfis reais, abra o aplicativo instalado em http://127.0.0.1:8000/#accounts.
