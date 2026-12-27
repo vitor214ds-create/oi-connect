@@ -23,7 +23,8 @@ jobs:
           base=http://127.0.0.1:8000/api
           curl -fsS "$base/health"
           curl -fsS -c /tmp/session -H 'Content-Type: application/json' -d "{\"email\":\"ci@example.org\",\"password\":\"test-local-000\",\"invite\":\"$ZFLOW_INVITE\"}" "$base/auth/register" >/dev/null
-          ffmpeg -v error -f lavfi -i color=c=blue:s=180x320:d=1 -c:v libx264 /tmp/demo.mp4
+          docker compose exec -T studio ffmpeg -v error -f lavfi -i color=c=blue:s=180x320:d=1 -c:v libx264 /tmp/demo.mp4
+          docker compose cp studio:/tmp/demo.mp4 /tmp/demo.mp4
           key=$(sha256sum /tmp/demo.mp4 | cut -d' ' -f1)
           size=$(stat -c%s /tmp/demo.mp4)
           curl -fsS -b /tmp/session -F file=@/tmp/demo.mp4 "$base/upload/$key?offset=0&total=$size"
