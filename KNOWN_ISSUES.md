@@ -1,7 +1,7 @@
 # Limites verificados e lacunas
 
 - OAuth, escopos, renovação, métricas e postagem real estão bloqueados por dependência externa. Instagram requer URL HTTPS pública do próprio vídeo. Nenhum post foi enviado. TikTok é assistido.
-- Execução local, uma máquina ligada e um worker. Sem hospedagem em nuvem, disponibilidade garantida, validação nativa no Windows ou auditoria de segurança de produção. Arquivos de mídia devem ser de fontes confiáveis. Não há isolamento de FFmpeg em contêiner dedicado.
+- Execução local, uma máquina ligada e um worker. Sem hospedagem em nuvem, disponibilidade garantida, validação de máquina pessoal sem dependências ou auditoria de segurança de produção. Arquivos de mídia devem ser de fontes confiáveis. Não há isolamento de FFmpeg em contêiner dedicado.
 - Login por e-mail local, recuperação por código. Sem login Google no estúdio. Importação de arquivo local e registro de referências. Sem download remoto nem seletor OAuth do Drive.
 - Recorte inteligente por contraste, sem reconhecimento de rostos. Destaque de palavras estimado. Whisper e Ollama dependem de modelos locais ainda não exercitados. Sem validação de aceleração gráfica.
 - Agendamento no worker local. Sem publishAt nativo do YouTube ou classificação garantida como Short. Análise de métricas sob demanda, sem comparação histórica de retenção ou distribuição por desempenho. Alertas do navegador exigem página aberta. Regras pré-definidas, sem construtor genérico.

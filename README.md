@@ -4,7 +4,11 @@
 
 Estúdio local de vídeo e programação de conteúdo em português. Projeto vinculado ao [Oi Connect no Lovable](https://lovable.dev/projects/3ddd7fea-6a43-4f49-8172-48bbad82dd75). O histórico original foi preservado. Este pacote requer Python e FFmpeg. Não use npm para iniciá-lo.
 
-## Windows
+## Instalação automática no Windows
+
+Abra [Instalar_ZFlow.bat](Instalar_ZFlow.bat) no GitHub, escolha baixar o arquivo bruto e execute-o no Windows. Se faltarem Python 3.12 ou FFmpeg, o instalador tenta obtê-los pelo WinGet, aceitando os termos dos pacotes e da fonte. Depois extrai a versão c1df467 em %LOCALAPPDATA%\ZFlowStudio, cria um ambiente virtual e chama Iniciar.bat. Para reabrir com os mesmos dados, use o mesmo instalador. O diretório de dados é %LOCALAPPDATA%\ZFlowStudio\data. Não há atualização automática. Mantenha o terminal aberto.
+
+## Windows com instalação manual
 
 1. Instale Python 3.12 com o launcher py e FFmpeg com FFprobe, libx264 e libass no PATH. Em computadores com winget, use os comandos abaixo e reabra o terminal.
 2. [Baixe o ZIP da main](https://github.com/vitor214ds-create/oi-connect/archive/refs/heads/main.zip), extraia em uma pasta privada com espaço livre e abra **Iniciar.bat**. A primeira instalação precisa de internet.

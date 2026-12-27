@@ -2,6 +2,6 @@
 
 1. Base e decisões técnicas registradas.
 2. Fluxo local de importação, composição, renderização, agenda, assistência e recuperação disponível para testes.
-3. Homologação em Windows, validação visual e modelos locais.
+3. Homologação em Windows pessoal, validação visual e modelos locais.
 4. Homologação OAuth com uma conta por vez e mídia especificamente aprovada.
 5. Só avaliar operação em nuvem após isolamento, revisão de segurança, dimensionamento e orçamento.
