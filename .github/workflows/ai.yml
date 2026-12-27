@@ -2,7 +2,7 @@ name: IA local com dados sintéticos
 on:
   push:
     branches: [main]
-    paths: ['setup_ai.py', 'test_ai_live.py', '.github/workflows/ai.yml']
+    paths: ['app.py','setup_ai.py', 'test_ai_live.py', '.github/workflows/ai.yml']
 permissions:
   contents: read
 concurrency:

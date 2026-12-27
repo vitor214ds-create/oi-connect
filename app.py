@@ -325,6 +325,6 @@ def draft(b:dict,uid=Depends(user)):
     model=os.getenv('ZFLOW_OLLAMA')
     check(model,'Defina ZFLOW_OLLAMA com o nome do modelo já instalado no Ollama local.')
     try:
-        data=httpx.post('http://127.0.0.1:11434/api/generate',trust_env=False,timeout=120,json={'model':model,'stream':False,'prompt':'Crie em português título, gancho, legenda, capa, roteiro, CTA e hashtags. Use apenas fatos da fonte. Rede, tom e transcrição: '+str(b)[:14000]}).raise_for_status().json()
+        data=httpx.post('http://127.0.0.1:11434/api/generate',trust_env=False,timeout=120,json={'model':model,'stream':False,'options':{'num_predict':320,'num_ctx':4096,'temperature':0.3,'repeat_penalty':1.15},'prompt':'Responda em até 120 palavras. Crie em português título, gancho, legenda, capa, roteiro, CTA e hashtags. Use apenas fatos da fonte. Rede, tom e transcrição: '+str(b)[:14000]}).raise_for_status().json()
         return {'text':data['response']}
     except Exception: raise HTTPException(503,'Confira se o Ollama e o modelo estão ativos.')
