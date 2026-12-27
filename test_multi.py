@@ -58,6 +58,29 @@ class Multi(unittest.TestCase):
                 {(a["id"],a["remote"]) for a in self.rows if a["platform"]!="TikTok"})
         self.assertEqual(sum(p["status"]=="manual" for p in s.posts(self.uid)),15)
 
+    def test_750_destinations_in_one_day(self):
+        """Ten synthetic videos per account, without contacting any platform."""
+        ids=[self.q.ids[0]]
+        with core.db() as c:
+            for _ in range(9):
+                mid=core.ident()
+                c.execute("INSERT INTO media(id,uid,meta) VALUES (?,?,?)",
+                          (mid,self.uid,'{"authorized":true}'))
+                (core.folder(self.uid)/mid).write_bytes(b"video")
+                ids.append(mid)
+        for index,mid in enumerate(ids):
+            plan=self.q.model_copy(deep=True)
+            plan.ids=[mid]
+            for target in plan.targets:
+                target.times=[f"{8+index:02d}:00"]
+            plan.signature=s.create(self.uid,plan,False)["signature"]
+            self.assertEqual(s.create(self.uid,plan,True)["count"],75)
+        rows=s.posts(self.uid)
+        self.assertEqual(len(rows),750)
+        self.assertEqual(len({(p["account"],p["due"]) for p in rows}),750)
+        self.assertEqual({sum(p["account"]==a["id"] for p in rows) for a in self.rows},{10})
+        self.assertEqual({sum(p["platform"]==n for p in rows) for n in s.NETWORKS},{150})
+
     def test_switch(self):
         a,b=self.q.targets[:2]
         self.q.targets=[a]
@@ -109,3 +132,4 @@ class Multi(unittest.TestCase):
             with patch('social.httpx.request',return_value=httpx.Response(200,json={**token,'access_token':'updated'})):
                 aid=next(a['id'] for a in data if a['remote']=='14')
                 assert api.credentials('another',aid,True)[2]=='updated'
+
