@@ -1,0 +1,30 @@
+name: Validar Z Flow
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'CHECKPOINT.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest test_social test_schedule test_backup && python test_flow.py
+      - run: python test_ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: telas-sinteticas
+          path: dist/screens
+          retention-days: 3
