@@ -1,0 +1,48 @@
+name: Instalacao Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ['Instalar_ZFlow.bat', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  instalar:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar FFmpeg se o runner nao fornecer WinGet
+        shell: pwsh
+        run: |
+          if (!(Get-Command winget -ErrorAction SilentlyContinue) -and !(Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+          }
+      - name: Baixar, extrair, iniciar e validar a API
+        shell: pwsh
+        run: |
+          $proc=Start-Process -FilePath 'cmd.exe' -ArgumentList '/d /c Instalar_ZFlow.bat --no-browser' -PassThru -RedirectStandardOutput 'saida.log' -RedirectStandardError 'erros.log'
+          try {
+            for ($i=0; $i -lt 180; $i++) {
+              if ($proc.HasExited) {throw 'Instalador encerrado'}
+              try {
+                $session=Invoke-RestMethod http://127.0.0.1:8000/api/session -TimeoutSec 2
+                if ($session.active -eq $false) {
+                  $null=Invoke-RestMethod http://127.0.0.1:8000/api/auth/register -Method Post -ContentType application/json -Body '{"email":"qa@example.org","password":"teste-local-efemero"}' -SessionVariable login
+                  Start-Sleep 6
+                  $state=Invoke-RestMethod http://127.0.0.1:8000/api/state -WebSession $login
+                  if ($state.worker) {Write-Host 'API e worker ativos'; return}
+                }
+              } catch { Write-Host $_.Exception.Message }
+              Start-Sleep 2
+            }
+            throw 'Tempo esgotado'
+          } finally {
+            Get-Content saida.log -Tail 20
+            Get-Content erros.log -Tail 20
+            if (!$proc.HasExited) {taskkill /PID $proc.Id /T /F}
+          }
