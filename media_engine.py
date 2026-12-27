@@ -148,7 +148,8 @@ def plate(c, width, height, source_width, source_height, folder):
             raise ValueError("Envie uma imagem para personalizar o fundo.")
         with Image.open(c["background_path"]) as base:
             image.alpha_composite(ImageOps.fit(base.convert("RGBA"), image.size))
-    d = ImageDraw.Draw(image)
+    text_layer = Image.new("RGBA",image.size)
+    d = ImageDraw.Draw(text_layer)
     cursor = margin
     gap = px("gap", 20, 100)
     def label(t, x, y, f, ink, lines=1):
@@ -175,7 +176,7 @@ def plate(c, width, height, source_width, source_height, folder):
                 avatar = ImageOps.fit(original.convert("RGBA"), mask.size)
             layer = Image.new("RGBA", mask.size)
             layer.paste(avatar, mask=mask)
-            image.alpha_composite(layer, (margin,cursor))
+            text_layer.alpha_composite(layer, (margin,cursor))
         else:
             d.ellipse((margin,cursor,margin+size,cursor+size),fill=color(c,"accent","#7657ff"))
             d.text((margin+size/2,cursor+size/2), (name or handle or "Z")[0].upper(),
@@ -205,6 +206,14 @@ def plate(c, width, height, source_width, source_height, folder):
         fx,fy = [max(0,min(1,(focus*dim-area/2)/(dim-area))) if dim>area else 0.5
                  for focus,dim,area in zip(c["_focus"],(sw,sh),(w,h))]
     left,top = margin+round((frame_w-w)*fx),cursor+round((frame_h-h)*fy)
+    # Mantenha nome e créditos junto ao vídeo mesmo com originais horizontais.
+    if profile or title:
+        offset = 0 if c.get("pinText") else top-cursor
+        image.alpha_composite(text_layer.crop((0,0,width,cursor)),(0,offset))
+    if footer:
+        offset = bottom if c.get("pinText") else top+h
+        image.alpha_composite(text_layer.crop((0,bottom,width,height)),(0,offset))
+    d = ImageDraw.Draw(image)
     cx,cy = [min(src-1,max(0,round((src-v/scale)*p))) for src,v,p in
              ((source_width,w,fx),(source_height,h,fy))]
     cw,ch = min(source_width-cx,max(1,round(w/scale))),min(source_height-cy,max(1,round(h/scale)))
@@ -262,7 +271,8 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 """
     entries = []
     for block in re.split(r"\n\s*\n",raw):
-        match = re.search(r"([\d:. ,]+?)\s*-->\s*([\d:.,]+)[^\n]*\n(.+)",block,re.S)
+        timestamp = r"((?:\d{1,3}:)?\d{2}:\d{2}[.,]\d{1,3})"
+        match = re.search(r"^"+timestamp+r"[ \t]*-->[ \t]*"+timestamp+r"[^\n]*\n(.+)",block,re.S|re.M)
         if not match:
             continue
         a,b = [(sec(m.strip())-start)/speed for m in match.groups()[:2]]
@@ -271,6 +281,8 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
         words = re.sub(r"[\\{}]","",match[3]).split()
         if not words:
             continue
+        if sum(map(len,words))>1800:
+            raise ValueError("Divida falas muito longas em blocos menores.")
         count = int(number(c,"words",6,1,30))
         if c.get("karaoke"):
             words=[r"{\k%d}"%max(1,round((b-a)*100/len(words)))+word for word in words]
@@ -285,7 +297,24 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 
 
 def render(path, out, config, progress=lambda percent: None):
+    """Produz MP4 e só retorna após sondagem e decodificação integral.
+
+    Configuração da composição (os campos são opcionais).
+    - width, height em pixels pares. start e end em segundos do original,
+      end=0 usa até o fim. speed 0,5 a 2, volume em %, rotation 0/90/180/270.
+    - mode fit, fill, smart, gradient, image ou blur. zoom é multiplicador;
+      x e y são a posição em % da folga ou da área recortada.
+    - bg, fg, muted, accent e subColor usam #RRGGBB. margin, border, radius,
+      shadow, header, avatar, gap e tamanhos de fonte são proporcionais a 1080.
+    - profile, name, handle, headline e footer compõem o perfil e os créditos.
+      logo_path e background_path só aceitam Path confiável atribuído no servidor.
+    - srt aceita SRT/WebVTT no tempo original. subOffset é a distância em %
+      da base. karaoke divide o tempo da fala por palavra (aproximação).
+    - _preview limita a seis segundos de saída sem alterar a composição.
+    """
     c = dict(config or {})
+    if c.get("font", "sans") not in ("sans", "serif", "mono"):
+        raise ValueError("Fonte inválida.")
     path, out = Path(path).resolve(), Path(out).resolve()
     if path == out:
         raise ValueError("O original deve ser preservado.")
@@ -319,8 +348,8 @@ def render(path, out, config, progress=lambda percent: None):
             if mask:
                 crop += "[sharp0];[sharp0][2:v]alphamerge"
             sigma = number(c,"blur",24,1,100)
-            graph += (f",split=2[base][active];[base]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                      f"crop={width}:{height},setsar=1,gblur=sigma={sigma}[bg];"
+            graph += (f",split=2[base][active];[base]crop=w='max(2,min(iw,ih*{width}/{height}))':"
+                      f"h='max(2,min(ih,iw*{height}/{width}))',scale={width}:{height},setsar=1,gblur=sigma={sigma}[bg];"
                       f"[active]{crop}[sharp];[bg][sharp]overlay={left}:{top}:shortest=1")
         else:
             graph += f",{crop},pad={width}:{height}:{left}:{top}"
@@ -351,6 +380,7 @@ def render(path, out, config, progress=lambda percent: None):
         result = probe(out)
         if ((result["width"],result["height"],result["codec"]) != (width,height,"h264")
                 or result["audio"] != meta["audio"] or result["audio"] and result["audio_codec"]!="aac"
+                or result["audio"] and abs(result["audio_duration"]-result["duration"])>max(0.2,2/max(1,result["fps"]))
                 or abs(result["duration"]-duration/speed)>max(0.5,2/max(1,result["fps"]))):
             raise ValueError("A exportação não passou na validação de formato ou duração.")
         run([*FF,"-xerror","-i",str(out),"-f","null","-"],max(120,duration*3))

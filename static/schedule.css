@@ -1,0 +1,27 @@
+.agenda{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.agenda [hidden]{display:none!important}
+.agenda .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.agenda label{display:grid;gap:6px;margin:9px 0;font-size:.9rem;min-width:0}
+.agenda label.check{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.agenda :is(input,select,textarea){min-width:0;max-width:100%}
+.agenda input[type=checkbox]{accent-color:#917cff;min-width:17px;width:17px;height:17px}
+.agenda .scroller{max-height:275px;overflow:auto;padding:5px 14px;border:1px solid #363b49;border-radius:12px}
+.agenda img{object-fit:cover;border-radius:5px;width:54px;height:38px}
+.agenda :is(p,small){color:#b3bed2;line-height:1.55;overflow-wrap:anywhere}
+.agenda .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}
+.agenda a{color:#b8a6ff;text-decoration:underline}
+.agenda dialog{width:min(550px,96vw);max-height:90dvh;overflow:auto;border:1px solid #414961;background:#111824;color:#fff;border-radius:16px;padding:22px;overflow-wrap:anywhere}
+.agenda dialog::backdrop{background:#030610c9}
+.agenda video{width:100%;max-height:33dvh;background:#000}
+.agenda .scroll-x{overflow-x:auto}
+.agenda .week-grid{display:grid;grid-template-columns:repeat(7,minmax(132px,1fr));gap:5px}
+.agenda .week-grid section{background:#141b29;border:1px solid #293345;padding:5px;min-height:128px;border-radius:10px}
+.agenda section.is-today{border-color:#a78bfa}
+.agenda .publication{display:flex;align-items:center;gap:9px;padding-left:8px;margin:7px 0;background:#151d2c;border-radius:7px;border-left:3px solid #74d9ef;overflow:hidden}
+.agenda .publication.Instagram{border-color:#ed71a5}.agenda .publication.YouTube{border-color:#ff765e}.agenda .publication.Facebook{border-color:#6ba8ff}.agenda .publication.Pinterest{border-color:#ff466d}
+.agenda .publication button{display:flex;text-align:left;align-items:center;gap:12px;background:transparent;color:#eee;flex:1;min-width:0;border:none;padding:10px}
+.agenda .publication button:hover{background:#272d41}
+.agenda .publication span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agenda .week-grid button{padding:4px;font-size:12px;white-space:normal}
+.agenda .week-grid .publication{padding-left:2px}
+.agenda :is(th,td){padding:10px;border-bottom:1px solid #34394a;text-align:left}

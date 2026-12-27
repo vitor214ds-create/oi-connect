@@ -1,0 +1,27 @@
+.ze{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,430px);gap:24px;align-items:start}
+.ze .ze-view,.ze details{background:#121824;border:1px solid #293141;border-radius:16px}
+.ze .ze-view{position:sticky;top:16px;display:grid;gap:12px;min-width:0;padding:18px}
+.ze .ze-stage{background:#080b11;border-radius:12px;overflow:hidden;position:relative}
+.ze video{width:100%;height:clamp(240px,44vh,650px);object-fit:contain;display:block}
+.ze .ze-grid:after{content:"";pointer-events:none;position:absolute;inset:calc(9% + var(--ze-y,0px)*.82) calc(13% + var(--ze-x,0px)*.74) calc(18% + var(--ze-y,0px)*.64) calc(8% + var(--ze-x,0px)*.84);border:1px dashed #e1e6ff;box-shadow:0 0 0 500px #0c0c1844}
+.ze details{margin:0 0 10px;overflow:hidden}
+.ze summary{padding:16px;cursor:pointer;font-weight:600}
+.ze summary::marker{color:#a78bfa}
+.ze details section{border-top:1px solid #293141;padding:16px;display:grid;gap:14px}
+.ze .ze-row{display:flex;align-items:end;gap:9px;flex-wrap:wrap}
+.ze .ze-row>*{flex:1 1 62px}
+.ze label{display:grid;gap:6px;color:#c2cce1;font-size:13px;min-width:0}
+.ze small{color:#a5b4cc;font-size:12px;line-height:1.5}
+.ze input:not([type=checkbox]),.ze select,.ze textarea{width:100%;min-width:0;max-width:100%;border-radius:9px;padding:10px;background:#0a101b;border:1px solid #313b50;color:#f8fafc;font:inherit}
+.ze input[type=color]{height:40px;padding:3px}
+.ze .ze-check{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ze .ze-check input{accent-color:#7657ff;width:16px;height:16px}
+.ze button{white-space:normal;justify-content:center;font-size:13px;min-height:39px;padding:9px;border:1px solid #374258;background:#1e2839;color:white;border-radius:9px;cursor:pointer}
+.ze button:hover,.ze button[aria-pressed=true]{border-color:#a78bfa;background:#31275c}
+.ze button.ze-primary{background:#6646ed;border-color:#7657ff}
+.ze button:disabled{opacity:.65;cursor:progress}
+.ze :focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.ze form,.ze details section,.ze .ze-view{grid-template-columns:minmax(0,1fr)}
+.ze form{min-width:0}
+@media(max-width:940px){.ze{grid-template-columns:minmax(0,1fr);gap:14px}.ze .ze-view{position:static}.ze video{height:35vh}.ze .ze-view,.ze details section{padding:12px}.ze .ze-row{gap:5px}.ze label{font-size:12px}}
+.ze .ze-row .ze-avatar{height:52px;width:52px;border-radius:50%;object-fit:cover;flex:0 0 52px}

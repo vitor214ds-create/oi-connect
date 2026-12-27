@@ -1,0 +1,99 @@
+// Autorização no provedor. A resposta da API nunca inclui segredo ou token da conta.
+async function accounts(root) {
+  const {accounts: rows, providers} = await api('/api/accounts')
+  const details = {
+    YouTube: 'Canal · upload retomável, privacidade e público infantil. A classificação como Short depende do YouTube.',
+    Instagram: 'Perfil profissional vinculado a uma Página · informe o endereço HTTPS público do vídeo ao programar um Reel.',
+    Facebook: 'Páginas com permissão para criar conteúdo · Reels.',
+    Pinterest: 'Conta com acesso a pastas e criação de Pins de vídeo.'
+  }
+  const stamp = v => v ? new Date(1000*v).toLocaleString('pt-BR') : 'Não informada'
+  const button = (key,id,label) => `<button type="button" data-social="${key}" data-id="${esc(id)}">${label}</button>`
+  const cards = Object.entries(providers).map(([p, cfg]) => {
+    const linked = rows.filter(a=>a.platform===p)
+    return `<article class="card">
+      <h3>${p}</h3>
+      <small>${!cfg.configured ? 'Aguardando configuração' : linked.length ? 'Autorização registrada' : 'Aguardando autorização'}</small>
+      <p>${details[p]}</p>
+      <details><summary>Permissões e configuração</summary>
+        <p>${esc(cfg.scope).replaceAll(',',', ')}</p>
+        <p>Cadastre o aplicativo no provedor e configure as credenciais no servidor conforme REDES.md.</p>
+      </details>
+      ${linked.map(a=>`<section>
+        <hr><h4>${esc(a.name)}</h4>
+        <p>${!cfg.configured?'Configuração indisponível':a.active?'Autorização registrada · teste antes de publicar':'Autorização expirada'}</p>
+        <p>Última verificação · ${stamp(a.synced)}<br>Expiração · ${stamp(a.expires)}</p>
+        <details><summary>Escopos do vínculo</summary><p>${esc(a.scope).replaceAll(',',', ')}</p></details>
+        ${cfg.configured ? button('check',a.id,'Testar conexão') : ''}
+        ${cfg.configured && ['YouTube','Pinterest'].includes(p) ? button('renew',a.id,'Renovar') : ''}
+        ${cfg.configured && p==='Pinterest' ? button('boards',a.id,'Ver pastas') : ''}
+        ${button('disconnect',a.id,'Desconectar')}
+        <div aria-live="polite"></div>
+      </section>`).join('')}
+      ${cfg.configured ? button('connect',p,linked.length?'Adicionar ou reconectar':'Conectar') : ''}
+    </article>`
+  })
+  root.innerHTML = `<p>Autorize o acesso diretamente em cada rede. A publicação assistida continua disponível sem conexão.</p>
+    <div class="grid">${cards.join('')}
+    <article class="card"><h3>TikTok</h3><small>Publicação assistida</small>
+      <p>Baixe o vídeo e confira as opções de divulgação no TikTok. A publicação direta requer elegibilidade externa.</p>
+    </article></div>`
+  for (const el of root.querySelectorAll('button[data-social]')) {
+    el.addEventListener('click', async () => {
+      const { social: action, id } = el.dataset
+      el.disabled = true
+      try {
+        if (action==='connect') {
+          const {url}=await api('/api/social/connect/'+id,{})
+          location.assign(url)
+          return
+        }
+        if (action==='disconnect' && !confirm('Remover o acesso local desta conta? Revogue também a autorização na própria rede. Os agendamentos automáticos precisarão de revisão.')) return
+        if (action==='boards') {
+          const {boards}=await api('/api/social/boards/'+id)
+          el.closest('section').querySelector('[aria-live]').textContent=boards.map(b=>b.name+' · '+b.id).join(' / ') || 'Nenhuma pasta disponível.'
+          return
+        }
+        const path=action==='renew'?'check/'+id+'?renew=true':action+'/'+id
+        await api('/api/social/'+path,{})
+        toast(action==='disconnect'?'Acesso local removido.':'Identidade confirmada pela rede.')
+        await accounts(root)
+      } catch (e) { toast(e.message) }
+      finally { el.disabled=false }
+    })
+  }
+}
+
+function socialReports(root) {
+  const rows = state.posts.filter(p=>p.status==='published' && p.remote_id && p.account).reverse()
+  const panel=document.createElement('section')
+  panel.className='card'
+  root.append(panel)
+  panel.innerHTML='<h3>Métricas das redes</h3>'
+  if (!rows.length) {
+    panel.insertAdjacentHTML('beforeend','<p>Ainda não há publicações automáticas confirmadas para consultar.</p>')
+    return
+  }
+  panel.insertAdjacentHTML('beforeend',`
+    <label>Publicação<select>${rows.map((p,i)=>`<option value="${i}">${esc(p.platform)} · ${esc(p.title)} · ${new Date(p.actual).toLocaleDateString('pt-BR')}</option>`).join('')}</select></label>
+    <button type="button">Consultar na rede</button>
+    <p aria-live="polite">Somente métricas liberadas pela conta serão exibidas.</p><div></div>`)
+  const button=panel.querySelector('button'), status=panel.querySelector('p')
+  const results=new Map()
+  button.onclick=async()=>{
+    const p=rows[Number(panel.querySelector('select').value)]
+    button.disabled=true
+    status.textContent='Consultando…'
+    try {
+      const result=await api('/api/social/metrics/'+p.id,{})
+      results.set(p.id,result)
+      status.textContent='Contagens acumuladas no momento da consulta.'
+      panel.querySelector('div').innerHTML=rows.filter(item=>results.has(item.id)).map(item=>{
+        const {metrics,at}=results.get(item.id)
+        const summary=Object.entries(metrics).map(([k,v])=>esc(k)+' · '+esc(v.toLocaleString('pt-BR'))).join(' / ')
+        return `<article><h4>${esc(item.platform)} · ${esc(item.title)}</h4><small>${new Date(at*1000).toLocaleString('pt-BR')}</small><p>${summary||'Métricas não disponibilizadas pela plataforma.'}</p></article>`
+      }).join('')
+    } catch(e) { status.textContent=e.message }
+    finally { button.disabled=false }
+  }
+}
