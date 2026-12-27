@@ -246,10 +246,24 @@ def credentials(uid,aid,renew=False):
     return p,remote,token["access_token"]
 
 
+def setup_status(p):
+    missing=[PREFIX[p]+suffix for suffix in ("_CLIENT_ID","_CLIENT_SECRET")
+             if not os.getenv(PREFIX[p]+suffix)]
+    try:
+        Fernet(os.environ["ZFLOW_TOKEN_KEY"])
+    except (ValueError,KeyError):
+        missing.append("ZFLOW_TOKEN_KEY")
+    if PREFIX[p]=="META" and not re.fullmatch(r"v\d+\.\d+",os.getenv("META_VERSION","")):
+        missing.append("META_VERSION")
+    if p=="TikTok" and not base().startswith("https://"):
+        missing.append("ZFLOW_URL com HTTPS")
+    return {"configured":configured(p),"scope":SCOPE[p],"callback":callback(p),"missing":missing}
+
+
 @router.get("/api/accounts")
 def accounts(request:Request):
     return {"accounts":list_accounts(user(request)), "providers":{
-        p:{"configured":configured(p),"scope":s} for p,s in SCOPE.items()}}
+        p:setup_status(p) for p in SCOPE}}
 
 
 @router.post("/api/social/connect/{p}")

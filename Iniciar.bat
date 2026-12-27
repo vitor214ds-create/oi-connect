@@ -7,6 +7,9 @@ if not exist ".venv\Scripts\python.exe" (
   py -3.12 -m venv .venv || goto erro
 )
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto erro
+if defined ZFROOT (
+  ".venv\Scripts\python.exe" local_setup.py || goto erro
+)
 ".venv\Scripts\python.exe" start.py %*
 if errorlevel 1 goto erro
 exit /b 0

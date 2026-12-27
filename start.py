@@ -2,6 +2,8 @@
 import argparse
 from contextlib import contextmanager
 import logging
+import json
+import urllib.request
 import os
 from pathlib import Path
 import shutil
@@ -16,13 +18,42 @@ import uvicorn
 ROOT = Path(__file__).resolve().parent
 
 
+def ready(stop,open_browser):
+    address=os.environ.get("ZFLOW_URL","http://127.0.0.1:8000")
+    root=os.environ.get("ZFROOT")
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    for _ in range(90):
+        if stop.wait(.5):
+            return
+        try:
+            with opener.open('http://127.0.0.1:8000/api/health',timeout=2) as response:
+                health=json.load(response)
+            if not all(health.get(k) is True for k in ('server','worker','ffmpeg')):
+                continue
+        except (OSError,ValueError):
+            continue
+        if root and Path(root).resolve()==ROOT.parent:
+            report=ROOT.parent/'diagnostico.json'
+            try:
+                status=json.loads(report.read_text())
+                status.update(servidor=True,**health)
+                report.write_text(json.dumps(status,indent=2))
+                (ROOT.parent/'versao.txt').write_text(ROOT.name)
+            except (OSError,ValueError):
+                logging.warning("Nao foi possivel atualizar o diagnostico local.")
+        print("Z Flow pronto. API, fila e FFmpeg ativos.",flush=True)
+        if open_browser:
+            webbrowser.open(address)
+        return
+    logging.error("Servidor sem confirmacao de saude. Confira /api/health e o worker.")
+
+
 def supervise(server, stop, open_browser):
     while not server.started:
         if stop.wait(.1):
             return
-    if open_browser:
-        threading.Thread(target=webbrowser.open, args=(os.environ.get(
-            "ZFLOW_URL", "http://127.0.0.1:8000"),), daemon=True).start()
+    if os.environ.get("ZFLOW_CONTAINER")!="1":
+        threading.Thread(target=ready,args=(stop,open_browser),daemon=True).start()
     delay = 1
     while not stop.is_set():
         try:
@@ -47,6 +78,8 @@ def main():
     parser.add_argument("--no-browser", action="store_true", help="Iniciar sem abrir o navegador")
     args = parser.parse_args()
     os.chdir(ROOT)
+    if os.environ.get("ZFROOT") and Path(os.environ["ZFROOT"]).resolve()==ROOT.parent:
+        load_dotenv(ROOT.parent / ".env",interpolate=False)
     load_dotenv(ROOT / ".env")
     if not all(shutil.which(cmd) for cmd in ("ffmpeg", "ffprobe")):
         sys.exit("Instale FFmpeg com FFprobe e adicione ambos ao PATH.")

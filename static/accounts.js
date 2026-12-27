@@ -1,6 +1,8 @@
 // Autorização no provedor. A resposta da API nunca inclui segredo ou token da conta.
 async function accounts(root) {
   const {accounts: rows, providers} = await api('/api/accounts')
+  const portal={YouTube:'https://console.cloud.google.com/apis/credentials',Facebook:'https://developers.facebook.com/apps/',Instagram:'https://developers.facebook.com/apps/',TikTok:'https://developers.tiktok.com/apps/',Pinterest:'https://developers.pinterest.com/apps/'}
+  const health=state.previewOnly?null:await api('/api/health')
   const details = {
     TikTok: 'Vincule o perfil para escolher a conta na agenda. O envio é assistido e exige conferir o perfil aberto no TikTok.',
     YouTube: 'Canal · upload retomável, privacidade e público infantil. A classificação como Short depende do YouTube.',
@@ -16,9 +18,12 @@ async function accounts(root) {
       <h3>${p} · ${linked.length} vínculo(s)</h3>
       <small>${!cfg.configured ? 'Aguardando configuração' : linked.length ? 'Autorização registrada' : 'Aguardando autorização'}</small>
       <p>${details[p]}</p>
+      ${cfg.missing?.length?`<p>Falta configurar <strong>${esc(cfg.missing.join(', '))}</strong></p>`:''}
       <details><summary>Permissões e configuração</summary>
+        ${cfg.callback?`<label>Endereço de retorno<input readonly value="${esc(cfg.callback)}"></label><button type="button" data-copy="${esc(cfg.callback)}">Copiar endereço de retorno</button>`:''}
+        <p><a href="${portal[p]}" target="_blank" rel="noopener noreferrer">Abrir portal do desenvolvedor</a></p>
         <p>${esc(cfg.scope).replaceAll(',',', ')}</p>
-        <p>Cadastre o aplicativo no provedor e configure as credenciais no servidor conforme REDES.md.</p>
+        <p>Registre o aplicativo no provedor. Use o endereço de retorno aceito por ele. No Windows, abra Configurar redes na pasta ZFlowStudio, salve e reinicie o estúdio. <a href="https://github.com/vitor214ds-create/oi-connect/blob/main/REDES.md" target="_blank" rel="noopener noreferrer">Guia de conexão</a></p>
       </details>
       ${cfg.configured ? button('connect',p,linked.length?'Adicionar ou reconectar conta':'Conectar') : ''}
       ${linked.map(a=>`<section data-profile="${esc(a.name+' '+a.remote)}">
@@ -35,9 +40,16 @@ async function accounts(root) {
 
     </article>`
   })
-  root.innerHTML = `<p>Autorize o acesso diretamente em cada rede. A publicação assistida continua disponível sem conexão.</p>
+  root.innerHTML = `<article class="card">${health?
+    `<h3>Diagnóstico do estúdio</h3><p>Servidor ${health.server?'ativo':'indisponível'} · Fila ${health.worker?'ativa':'indisponível'} · FFmpeg ${health.ffmpeg?'ativo':'indisponível'}</p>
+    <p>${Object.values(providers).filter(a=>a.configured).length} de 5 redes configuradas · ${rows.filter(a=>a.active).length} perfis com autorização registrada e vigente</p>`:
+    `<h3>Abra o aplicativo instalado para conectar suas contas</h3><p>Esta prévia não lê credenciais. <a href="http://127.0.0.1:8000/#accounts" target="_blank" rel="noopener noreferrer">Abrir no computador</a> · <a href="https://github.com/vitor214ds-create/oi-connect/raw/refs/heads/main/Instalar_ZFlow.bat">Baixar instalador</a></p>`}</article><p>Autorize o acesso diretamente em cada rede. A publicação assistida continua disponível sem conexão.</p>
     <label>Buscar entre ${rows.length} perfis<input id="search-accounts" type="search" placeholder="Nome ou ID"></label>
     <div class="grid">${cards.join('')}</div>`
+  for(const b of root.querySelectorAll('[data-copy]'))b.onclick=async()=>{
+    try{await navigator.clipboard.writeText(b.dataset.copy);toast('Endereço copiado.')}
+    catch{toast('Copie o endereço no campo acima.')}
+  }
   root.querySelector('#search-accounts').oninput=e=>{
     const term=e.target.value.trim().toLowerCase()
     root.querySelectorAll('[data-profile]').forEach(s=>s.hidden=!s.dataset.profile.toLowerCase().includes(term))
