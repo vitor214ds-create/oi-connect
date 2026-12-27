@@ -17,13 +17,15 @@ from core import db, user
 router = APIRouter()
 GOOGLE = "https://www.googleapis.com/youtube/v3/"
 PIN = "https://api.pinterest.com/v5/"
+TT = "https://open.tiktokapis.com/v2/"
 SCOPE = {
+    "TikTok": "user.info.basic",
     "YouTube": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
     "Facebook": "pages_show_list,pages_read_engagement,pages_manage_posts",
     "Instagram": "pages_show_list,pages_read_engagement,instagram_basic,instagram_content_publish",
     "Pinterest": "user_accounts:read,boards:read,pins:read,pins:write",
 }
-PREFIX = {"YouTube":"GOOGLE","Facebook":"META","Instagram":"META","Pinterest":"PINTEREST"}
+PREFIX = {"TikTok":"TIKTOK","YouTube":"GOOGLE","Facebook":"META","Instagram":"META","Pinterest":"PINTEREST"}
 
 
 class SocialError(Exception):
@@ -69,6 +71,8 @@ def configured(p):
                                            origin.hostname in ("127.0.0.1","localhost")):
             return False
         if not origin.hostname or origin.path or origin.query or origin.fragment or origin.username:
+            return False
+        if p=="TikTok" and origin.scheme!="https":
             return False
         if PREFIX[p] == "META" and not re.fullmatch(r"v\d+\.\d+",os.getenv("META_VERSION","")):
             return False
@@ -119,6 +123,8 @@ def exchange(p,*,code=None,refresh=None):
     cid, secret = (os.environ[prefix+s] for s in ("_CLIENT_ID","_CLIENT_SECRET"))
     data = ({"code":code,"redirect_uri":callback(p),"grant_type":"authorization_code"}
             if code else {"refresh_token":refresh,"grant_type":"refresh_token"})
+    if p=="TikTok":
+        return request("POST",TT+"oauth/token/",data=dict(data,client_key=cid,client_secret=secret))
     if p=="Pinterest":
         data["continuous_refresh"]="true"
         return request("POST",PIN+"oauth/token",auth=(cid,secret),data=data)
@@ -131,10 +137,25 @@ def grant_check(required,actual):
         raise SocialError("Permissões incompletas. Refaça a autorização.",auth=True)
 
 
+def tiktok_profile(access):
+    result=request("GET",TT+"user/info/",access,params={"fields":"open_id,display_name"},binary=True).json()
+    if result.get("error",{}).get("code")!="ok":
+        raise SocialError("TikTok não confirmou o perfil.",auth=True)
+    return result["data"]["user"]
+
+
 def profiles(p,token):
     access = token["access_token"]
-    if p=="YouTube":
-        rows=request("GET",GOOGLE+"channels",access,params={"part":"snippet","mine":"true"})["items"]
+    if p=="TikTok":
+        user=tiktok_profile(access)
+        if not user["open_id"] or user["open_id"]!=token.get("open_id"):
+            raise SocialError("TikTok devolveu outra identidade.",auth=True)
+        yield user["open_id"],user["display_name"],token
+    elif p=="YouTube":
+        batch=request("GET",GOOGLE+"channels",access,params={"part":"snippet","mine":"true","maxResults":50})
+        rows=batch["items"]
+        if len(rows)!=1 or batch.get("nextPageToken"):
+            raise SocialError("Autorize um canal específico do YouTube por vez.",auth=True)
         for row in rows:
             yield row["id"],row["snippet"]["title"],token
     elif p=="Pinterest":
@@ -242,7 +263,10 @@ def connect(p:str,request:Request):
         c.execute("INSERT INTO social_state VALUES(?,?,?,?)",(nonce,uid,p,int(time.time())+600))
     params=dict(client_id=os.environ[PREFIX[p]+"_CLIENT_ID"],redirect_uri=callback(p),
                 scope=SCOPE[p],state=nonce,response_type="code")
-    if p=="YouTube":
+    if p=="TikTok":
+        params["client_key"]=params.pop("client_id")
+        url="https://www.tiktok.com/v2/auth/authorize/"
+    elif p=="YouTube":
         url="https://accounts.google.com/o/oauth2/v2/auth"
         params.update(access_type="offline",prompt="consent select_account")
     elif p=="Pinterest":
@@ -279,11 +303,13 @@ def disconnect(aid:str,request:Request):
 
 
 def check_profile(p,remote,token):
-    if p=="Pinterest":
+    if p=="TikTok":
+        row={"id":tiktok_profile(token)["open_id"]}
+    elif p=="Pinterest":
         row=request("GET",PIN+"user_account",token)
     elif p=="YouTube":
-        rows=request("GET",GOOGLE+"channels",token,params={"part":"id","mine":"true"})["items"]
-        row=next((item for item in rows if item["id"]==remote),{})
+        batch=request("GET",GOOGLE+"channels",token,params={"part":"id","mine":"true","maxResults":50})
+        row=batch["items"][0] if len(batch["items"])==1 and not batch.get("nextPageToken") else {}
     else:
         row=request("GET",graph()+remote,token,params={"fields":"id"})
     if str(row.get("id"))!=remote:
@@ -307,9 +333,10 @@ def check(aid:str,request:Request,renew:bool=False):
 @router.get("/api/social/boards/{aid}")
 def boards(aid:str,req:Request):
     try:
-        p,_,token=credentials(user(req),aid)
+        p,remote,token=credentials(user(req),aid)
         if p!="Pinterest":
             raise HTTPException(400,"Selecione uma conta do Pinterest.")
+        check_profile(p,remote,token)
         rows=[]
         params={"page_size":100}
         for _ in range(20):
@@ -455,7 +482,9 @@ def publish(uid,account_id,path:Path,post:dict):
     started=False
     try:
         p,remote,token=credentials(uid,account_id)
-        if post.get("platform",p)!=p:
+        if p=="TikTok":
+            raise SocialError("TikTok requer confirmação manual.")
+        if post.get("platform",p)!=p or post.get("profile_id",remote)!=remote:
             raise SocialError("Rede divergente da conta.")
         check_profile(p,remote,token)
         if not path.is_file() or not path.stat().st_size:

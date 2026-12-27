@@ -6,7 +6,7 @@ from test_flow import sample
 
 URL='http://127.0.0.1:8000'
 
-def run():
+def run(tmp):
     with sync_playwright() as pw:
         browser=pw.chromium.launch()
         page=browser.new_page(viewport={'width':1366,'height':900},locale='pt-BR')
@@ -34,7 +34,31 @@ def run():
         page.click('#ze-preview')
         page.get_by_text('Prévia renderizada',exact=False).wait_for()
         page.click('#ze-export')
+        import sqlite3
+        with sqlite3.connect(Path(tmp)/'studio.db') as db:
+            uid=db.execute("select id from users where email='qa@example.org'").fetchone()[0]
+            for n in range(15):
+                db.execute("INSERT INTO social_accounts VALUES (?,?,?,?,?,?,?,?,?)",
+                    (f"stub-{n}",uid,"Facebook",f"perfil-{n:02}","Nome igual","",None,0,b"stub"))
         page.click('[data-action=schedule]',timeout=60000)
+        page.select_option('#pick-net','Facebook')
+        page.fill('#pick-search','perfil-14')
+        page.check('#destinations [name=target]:visible')
+        page.click('[data-days="1"]')
+        page.click('#workspace button[type=submit]')
+        page.wait_for_selector('#approve')
+        assert 'perfil-14' in page.inner_text('#plan')
+        page.click('#picked [data-remove]')
+        assert not page.locator('#approve').count()
+        page.fill('#pick-search','perfil-12')
+        page.check('#destinations [name=target]:visible')
+        page.click('#workspace button[type=submit]')
+        page.wait_for_selector('#approve')
+        assert 'perfil-12' in page.inner_text('#plan') and 'perfil-14' not in page.inner_text('#plan')
+        page.click('#pick-clear')
+        page.fill('#pick-search','')
+        page.select_option('#pick-net','')
+        print('Seleção e troca entre 15 perfis homônimos verificadas',flush=True)
         page.check('[name=target][value="0"]')
         page.click('[data-days="1"]')
         page.click('#workspace button[type=submit]')
@@ -70,7 +94,9 @@ if __name__=='__main__':
     import socket,signal
     with socket.socket() as sock: sock.bind(('127.0.0.1',8000))
     with tempfile.TemporaryDirectory() as tmp:
-        env={**os.environ,'ZFLOW_DATA':tmp,'ZFLOW_URL':URL,'ZFLOW_TOKEN_KEY':''}
+        from cryptography.fernet import Fernet
+        env={**os.environ,'ZFLOW_DATA':tmp,'ZFLOW_URL':URL,'ZFLOW_TOKEN_KEY':Fernet.generate_key().decode(),
+             'META_VERSION':'v23.0','META_CLIENT_ID':'stub','META_CLIENT_SECRET':'stub'}
         server=subprocess.Popen([sys.executable,'start.py','--no-browser'],env=env)
         try:
             for _ in range(60):
@@ -78,7 +104,7 @@ if __name__=='__main__':
                 try:
                     with urllib.request.urlopen(URL,timeout=1): break
                 except OSError: time.sleep(.25)
-            run()
+            run(tmp)
         finally:
             pids=[]
             if sys.platform.startswith('linux'):

@@ -99,12 +99,13 @@ def change(c,p,status,detail="",**fields):
 class Target(BaseModel):
     platform: str
     account: str = Field("",max_length=100)
+    board: str = Field("",max_length=100)
     times: list[str] = Field(min_length=1,max_length=96)
 
 
 class Plan(BaseModel):
     ids: list[str] = Field(min_length=1,max_length=2000)
-    targets: list[Target] = Field(min_length=1,max_length=50)
+    targets: list[Target] = Field(min_length=1,max_length=250)
     start: date
     end: date
     tz: str = TZ
@@ -176,6 +177,7 @@ def build(c,uid,q,accounts,notes=None):
     check(len(q.ids)*len(q.targets)<=10000,"Divida a operação em lotes de até 10 mil publicações.")
     rows,conflicts,missing=[],0,0
     destinations=set()
+    pins=sum(t.platform=="Pinterest" and bool(t.account) for t in q.targets)
     current=now()
     for target in q.targets:
         network=target.platform
@@ -222,7 +224,12 @@ def build(c,uid,q,accounts,notes=None):
             info.update(title=q.title.strip() or q.names.get(mid,"")[:100] or "Vídeo",
                         description=(q.description.strip()+"\n"+q.tags.strip()).strip())
             if target.account:
-                eligible(network,info,len(q.ids))
+                if account.get("remote"):
+                    info.update(profile_id=account["remote"],profile_name=account["name"])
+                if network=="Pinterest":
+                    info["board"]=target.board or (q.board if pins==1 else "")
+                if network!="TikTok":
+                    eligible(network,info,len(q.ids))
             rows.append(dict(media_id=mid,platform=network,account=target.account,
                              destination=dest,due=iso(stamp),**info))
     return rows,conflicts,missing
@@ -261,7 +268,7 @@ def create(uid,q,commit):
         rows,conflicts,missing=build(c,uid,q,accounts,notes)
         signature=hashlib.sha256(json.dumps([uid,rows],sort_keys=True).encode()).hexdigest()
         if not commit:
-            return {"rows":[{k:r[k] for k in ("media_id","title","platform","account","due")} for r in rows],
+            return {"rows":[{k:r[k] for k in ("media_id","title","platform","account","due","board")} for r in rows],
                     "signature":signature,"conflicts":conflicts,"missing":missing,"notes":notes}
         check(not missing,"Faltam horários para alguns vídeos. Estenda o período ou reduza a seleção.")
         check(rows and signature==q.signature,"Os horários mudaram. Atualize a prévia.")
@@ -390,6 +397,13 @@ def tick():
                     change(c,p,"scheduled","Novo horário · "+iso(stamp),due=stamp,retry=0)
                 else:
                     change(c,p,"paused" if info["late"]=="hold" else "canceled","Prazo excedido")
+                continue
+            if p["platform"]=="TikTok" and p["account"]:
+                if not c.execute("SELECT 1 FROM social_accounts WHERE uid=? AND id=? AND platform=? AND remote=?",
+                                 (p["uid"],p["account"],p["platform"],info.get("profile_id"))).fetchone():
+                    change(c,p,"paused","Perfil do TikTok removido. Confira o destino.")
+                else:
+                    change(c,p,"manual","Confira no TikTok o perfil "+info["profile_name"]+" · "+info["profile_id"])
                 continue
             if not p["account"]:
                 change(c,p,"manual","Envio assistido disponível")

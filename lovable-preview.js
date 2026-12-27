@@ -9,7 +9,7 @@ async function api(url,body){
    return localView.settings
  }
  if(url==='/api/social/insights')return {items:[]}
- if(url==='/api/accounts')return {accounts:[],providers:Object.fromEntries(['Instagram','Facebook','YouTube','Pinterest'].map(k=>[k,{configured:false,scope:'Consulte o guia de redes no aplicativo local.'}]))}
+ if(url==='/api/accounts')return {accounts:[],providers:Object.fromEntries(['Instagram','Facebook','YouTube','Pinterest','TikTok'].map(k=>[k,{configured:false,scope:'Consulte o guia de redes no aplicativo local.'}]))}
  throw Error('Esta ação requer o Z Flow Studio aberto no computador.')
 }
 function adaptPreview(){

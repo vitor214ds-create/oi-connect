@@ -2,6 +2,7 @@
 async function accounts(root) {
   const {accounts: rows, providers} = await api('/api/accounts')
   const details = {
+    TikTok: 'Vincule o perfil para escolher a conta na agenda. O envio é assistido e exige conferir o perfil aberto no TikTok.',
     YouTube: 'Canal · upload retomável, privacidade e público infantil. A classificação como Short depende do YouTube.',
     Instagram: 'Perfil profissional vinculado a uma Página · informe o endereço HTTPS público do vídeo ao programar um Reel.',
     Facebook: 'Páginas com permissão para criar conteúdo · Reels.',
@@ -12,32 +13,35 @@ async function accounts(root) {
   const cards = Object.entries(providers).map(([p, cfg]) => {
     const linked = rows.filter(a=>a.platform===p)
     return `<article class="card">
-      <h3>${p}</h3>
+      <h3>${p} · ${linked.length} vínculo(s)</h3>
       <small>${!cfg.configured ? 'Aguardando configuração' : linked.length ? 'Autorização registrada' : 'Aguardando autorização'}</small>
       <p>${details[p]}</p>
       <details><summary>Permissões e configuração</summary>
         <p>${esc(cfg.scope).replaceAll(',',', ')}</p>
         <p>Cadastre o aplicativo no provedor e configure as credenciais no servidor conforme REDES.md.</p>
       </details>
-      ${linked.map(a=>`<section>
-        <hr><h4>${esc(a.name)}</h4>
+      ${cfg.configured ? button('connect',p,linked.length?'Adicionar ou reconectar conta':'Conectar') : ''}
+      ${linked.map(a=>`<section data-profile="${esc(a.name+' '+a.remote)}">
+        <hr><h4>${esc(a.name)}</h4><small style="overflow-wrap:anywhere">ID ${esc(a.remote)}</small>
         <p>${!cfg.configured?'Configuração indisponível':a.active?'Autorização registrada · teste antes de publicar':'Autorização expirada'}</p>
         <p>Última verificação · ${stamp(a.synced)}<br>Expiração · ${stamp(a.expires)}</p>
         <details><summary>Escopos do vínculo</summary><p>${esc(a.scope).replaceAll(',',', ')}</p></details>
         ${cfg.configured ? button('check',a.id,'Testar conexão') : ''}
-        ${cfg.configured && ['YouTube','Pinterest'].includes(p) ? button('renew',a.id,'Renovar') : ''}
+        ${cfg.configured && ['YouTube','Pinterest','TikTok'].includes(p) ? button('renew',a.id,'Renovar') : ''}
         ${cfg.configured && p==='Pinterest' ? button('boards',a.id,'Ver pastas') : ''}
         ${button('disconnect',a.id,'Desconectar')}
         <div aria-live="polite"></div>
       </section>`).join('')}
-      ${cfg.configured ? button('connect',p,linked.length?'Adicionar ou reconectar':'Conectar') : ''}
+
     </article>`
   })
   root.innerHTML = `<p>Autorize o acesso diretamente em cada rede. A publicação assistida continua disponível sem conexão.</p>
-    <div class="grid">${cards.join('')}
-    <article class="card"><h3>TikTok</h3><small>Publicação assistida</small>
-      <p>Baixe o vídeo e confira as opções de divulgação no TikTok. A publicação direta requer elegibilidade externa.</p>
-    </article></div>`
+    <label>Buscar entre ${rows.length} perfis<input id="search-accounts" type="search" placeholder="Nome ou ID"></label>
+    <div class="grid">${cards.join('')}</div>`
+  root.querySelector('#search-accounts').oninput=e=>{
+    const term=e.target.value.trim().toLowerCase()
+    root.querySelectorAll('[data-profile]').forEach(s=>s.hidden=!s.dataset.profile.toLowerCase().includes(term))
+  }
   for (const el of root.querySelectorAll('button[data-social]')) {
     el.addEventListener('click', async () => {
       const { social: action, id } = el.dataset

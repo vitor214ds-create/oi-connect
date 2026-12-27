@@ -1,0 +1,86 @@
+"""Testes de roteamento com contas sintéticas, sem acesso às redes."""
+from datetime import date,timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import os,unittest,httpx
+from unittest.mock import patch
+from cryptography.fernet import Fernet
+from fastapi import HTTPException
+import core,schedule as s,social as api
+
+class Multi(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(core,"DATA",Path(self.enterContext(TemporaryDirectory()))))
+        self.enterContext(patch.dict(os.environ,ZFLOW_TOKEN_KEY=Fernet.generate_key().decode(),
+            ZFLOW_URL="https://test.invalid",META_VERSION="v23.0",
+            **{prefix+key:"stub" for prefix in set(api.PREFIX.values()) for key in ("_CLIENT_ID","_CLIENT_SECRET")}))
+        self.enterContext(patch('social.httpx.request',side_effect=AssertionError('rede proibida')))
+        core.init()
+        api.init()
+        s.init()
+        self.uid=core.ident()
+        mid=core.ident()
+        with core.db() as c:
+            c.execute("INSERT INTO users(id) VALUES (?)",(self.uid,))
+            c.execute("INSERT INTO media(id,uid,meta) VALUES (?,?,?)",(mid,self.uid,'{"authorized":true}'))
+        (core.folder(self.uid)/mid).write_bytes(b"video")
+        for network in s.NETWORKS:
+            for n in range(15):
+                remote=network+str(n)
+                token={"access_token":"token-"+remote}
+                with patch.object(api,'profiles',return_value=[(remote,"Mesmo nome",token)]):
+                    api.persist(self.uid,network,token)
+        self.rows=api.list_accounts(self.uid)
+        start=date.today()+timedelta(days=2)
+        self.q=s.Plan(ids=[mid],targets=[s.Target(platform=a["platform"],account=a["id"],times=["10:00"],
+            board=str(i+100) if a["platform"]=="Pinterest" else "") for i,a in enumerate(self.rows)],
+            start=start,end=start,children=False,media_url='https://test.invalid/video.mp4',consent=True)
+
+    def test_all(self):
+        self.assertEqual(len(self.rows),75)
+        self.assertFalse(api.list_accounts("outro"))
+        for a in self.rows:
+            self.assertEqual(api.credentials(self.uid,a["id"]),(a["platform"],a["remote"],"token-"+a["remote"]))
+        preview=s.create(self.uid,self.q,False)
+        self.q.signature=preview["signature"]
+        self.assertEqual(s.create(self.uid,self.q,True)["count"],75)
+        for i,a in enumerate(self.rows):
+            if a["platform"]=="Pinterest":
+                self.assertEqual(preview["rows"][i]["board"],str(i+100))
+        with core.db() as c:
+            c.execute("UPDATE publications SET due=?",(s.now()-1,))
+        with patch.object(api,'publish',return_value={"id":"ok"}) as send:
+            for _ in range(76):s.tick()
+            self.assertEqual(send.call_count,60)
+            self.assertEqual({(x.args[1],x.args[3]["profile_id"]) for x in send.call_args_list},
+                {(a["id"],a["remote"]) for a in self.rows if a["platform"]!="TikTok"})
+        self.assertEqual(sum(p["status"]=="manual" for p in s.posts(self.uid)),15)
+
+    def test_switch(self):
+        a,b=self.q.targets[:2]
+        self.q.targets=[a]
+        self.q.signature=s.create(self.uid,self.q,False)["signature"]
+        self.q.targets=[b]
+        with self.assertRaises(HTTPException): s.create(self.uid,self.q,True)
+        self.assertFalse(s.posts(self.uid))
+        self.q.signature=s.create(self.uid,self.q,False)["signature"]
+        s.create(self.uid,self.q,True)
+        self.assertEqual([p["account"] for p in s.posts(self.uid)],[b.account])
+        a.platform="YouTube" if a.platform!="YouTube" else "Facebook"
+        self.q.targets=[a]
+        with self.assertRaises(HTTPException): s.create(self.uid,self.q,False)
+        a.account="outra-conta"
+        with self.assertRaises(HTTPException): s.create(self.uid,self.q,False)
+
+    def test_providers(self):
+        with patch.object(api,"request",return_value={"items":[{"id":"A"},{"id":"B"}]}):
+            with self.assertRaises(api.SocialError):api.check_profile("YouTube","B","stub")
+        user={"data":{"user":{"open_id":"perfil","display_name":"Conta"}},"error":{"code":"ok"}}
+        with patch.object(api,"request",return_value=httpx.Response(200,json=user)):
+            token={"open_id":"perfil","access_token":"stub"}
+            self.assertEqual(list(api.profiles("TikTok",token))[0][:2],("perfil","Conta"))
+            with self.assertRaises(api.SocialError):api.check_profile("TikTok","outra","stub")
+        self.q.targets=[t for t in self.q.targets if t.platform=="Pinterest"]
+        self.q.board="999"
+        self.q.targets[1].board=""
+        with self.assertRaises(HTTPException):s.create(self.uid,self.q,False)
