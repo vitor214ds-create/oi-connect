@@ -5,7 +5,9 @@ from tempfile import TemporaryDirectory
 import os,unittest,httpx
 from unittest.mock import patch
 from cryptography.fernet import Fernet
-from fastapi import HTTPException
+from fastapi import HTTPException,FastAPI
+from fastapi.testclient import TestClient
+from urllib.parse import urlsplit,parse_qs
 import core,schedule as s,social as api
 
 class Multi(unittest.TestCase):
@@ -84,3 +86,26 @@ class Multi(unittest.TestCase):
         self.q.board="999"
         self.q.targets[1].board=""
         with self.assertRaises(HTTPException):s.create(self.uid,self.q,False)
+
+    def test_tiktok_refresh_and_relink(self):
+        app=FastAPI()
+        app.include_router(api.router)
+        with TestClient(app,follow_redirects=False) as c,patch.object(api,'user',return_value='another'):
+            for n in list(range(15))+[14]:
+                auth=c.post('/api/social/connect/TikTok').json()['url']
+                query=parse_qs(urlsplit(auth).query)
+                assert query['client_key']==['stub'] and query['scope']==['user.info.basic']
+                path='/api/social/callback/TikTok?code=dummy&state='+query['state'][0]
+                token={'open_id':str(n),'access_token':'mock'+str(n),'refresh_token':'refresh','scope':'user.info.basic','expires_in':86400}
+                info={'error':{'code':'ok'},'data':{'user':{'open_id':str(n),'display_name':'Nome igual'}}}
+                with patch('social.httpx.request',side_effect=[httpx.Response(200,json=token),httpx.Response(200,json=info)]) as net:
+                    assert c.get(path).status_code==303
+                    assert net.call_args_list[1].kwargs['headers']['Authorization']=='Bearer mock'+str(n)
+                    assert c.get(path).status_code==400
+            data=c.get('/api/accounts').json()['accounts']
+            assert len(data)==15
+            for a in data:
+                assert api.credentials('another',a['id'])[2]=='mock'+a['remote']
+            with patch('social.httpx.request',return_value=httpx.Response(200,json={**token,'access_token':'updated'})):
+                aid=next(a['id'] for a in data if a['remote']=='14')
+                assert api.credentials('another',aid,True)[2]=='updated'
