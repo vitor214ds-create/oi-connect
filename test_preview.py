@@ -24,6 +24,19 @@ if __name__=='__main__':
             for width in [390,1366]:
                 page.set_viewport_size({'width':width,'height':900})
                 assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<2,link
+        page.goto(base+'/#create')
+        page.wait_for_selector('#pick-net')
+        for network in ('Facebook','Instagram','TikTok','Pinterest','YouTube'):
+            page.select_option('#pick-net',network)
+            page.fill('#pick-search','Exemplo')
+            assert page.locator('[name=target]:visible').count()==15
+            page.fill('#pick-search','Exemplo 15')
+            page.check('[name=target]:visible')
+            assert network+'-15' in page.inner_text('#picked')
+        assert page.locator('#picked [data-remove]').count()==5
+        assert not page.locator('#commit, #workspace button[type=submit]').count()
+        page.click('#pick-clear')
+        assert not page.locator('[name=target]:checked').count()
         # teste editor
         import tempfile,subprocess,json,pathlib
         with tempfile.TemporaryDirectory() as folder:

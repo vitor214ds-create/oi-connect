@@ -1,5 +1,5 @@
 // Somente no build do Lovable. Nenhum token ou arquivo vai para um servidor.
-const localView={media:[],jobs:[],accounts:[],posts:[],events:[],email:'Prévia',paused:false,settings:{diskAlert:false},free:0,used:0,worker:false,limit:2147483648}
+const localView={previewOnly:true,media:[],jobs:[],accounts:[],posts:[],events:[],email:'Prévia',paused:false,settings:{diskAlert:false},free:0,used:0,worker:false,limit:2147483648}
 async function api(url,body){
  if(url==='/api/access')return {}
  if(url==='/api/session')return {active:true}

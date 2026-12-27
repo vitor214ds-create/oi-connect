@@ -8,11 +8,15 @@ async function schedulePage(root) {
     Pinterest:['https://www.pinterest.com/pin-creation-tool/','Selecione a pasta e inclua o vídeo, o título e o destino.']
   }
   const labels={manual:'Ação manual',manual_done:'Registro manual',published:'Publicado via API',paused:'Pausado',sending:'Enviando',uncertain:'Conferir na rede',scheduled:'Agendado',failed:'Falhou',canceled:'Cancelado'}
-  const accounts=state.accounts||[], posts=state.posts||[]
+  const demo=page==='create'&&state.previewOnly===true
+  const accounts=demo?Object.keys(net).flatMap(platform=>Array.from({length:15},(_,i)=>({
+    id:platform+'-'+(i+1),platform,name:'Exemplo '+String(i+1).padStart(2,'0'),remote:platform+'-'+(i+1),active:true
+  }))):state.accounts||[], posts=state.posts||[]
   const profile=a=>a.name+' · ID '+a.remote
   const identity=new Map(accounts.map(a=>[a.id,profile(a)]))
   for(const p of posts)if(p.account&&p.profile_id&&!identity.has(p.account))identity.set(p.account,p.profile_name+' · ID '+p.profile_id+' (removida)')
   const acct=id=>identity.get(id)||(id?'Conta removida':'Assistida')
+  const postAccount=p=>!p.account&&p.profile_id?p.profile_name+' · ID '+p.profile_id+' · Assistida':acct(p.account)
   const label=t=>t.platform+' · '+acct(t.id)+(t.id?(t.platform==='TikTok'?' · Assistida':' · Automática'):' sem vínculo')
   const zones=Intl.supportedValuesOf?.('timeZone')||['America/Sao_Paulo']
   let zone=zones.includes(state.settings?.timezone)?state.settings.timezone:'America/Sao_Paulo'
@@ -30,7 +34,7 @@ async function schedulePage(root) {
   const fileName=id=>state.jobs.find(j=>j.id===id)?.media_id||id
   if(page==='create'){
     const videos=[...state.jobs.filter(j=>j.status==='ready').map(j=>({...j,ready:true})),...state.media]
-    if(!videos.length){
+    if(!videos.length&&!demo){
       el.innerHTML='<div class="card"><h2>Comece pelo seu primeiro vídeo</h2><p>Importe arquivos autorizados para preparar a agenda.</p><button class="primary">Importar vídeos</button></div>'
       $('button').onclick=()=>go('import')
       return
@@ -38,12 +42,13 @@ async function schedulePage(root) {
     const targets=[...Object.keys(net).map(platform=>({platform,id:'',name:'Assistida'})),...accounts.filter(a=>a.active)]
     const today=day(Date.now())
     el.innerHTML=`<form class="card">
-    <h2>Programar automaticamente</h2>
+    <div id="media-step"><h2>Programar automaticamente</h2>
     <h3>1 · Vídeos e versões</h3>
     <p>Use o estúdio para aplicar um modelo e selecione aqui a exportação pronta.</p>
     <div class="row"><button type="button" id="pick">Selecionar visíveis</button><button type="button" id="clear">Limpar</button><select name="kind"><option value="">Todas as versões</option><option value="original">Originais</option><option value="ready">Exportações</option></select><small id="counter"></small></div>
     <div class="scroller">${videos.map((v,i)=>`<label class="check" data-kind="${v.ready?'ready':'original'}"><input type="checkbox" name="video" value="${i}" ${selected.has(v.id)?'checked':''}><img alt="" loading="lazy" src="/api/media/${fileName(v.id)}/thumb">${esc(v.name)} · ${v.ready?'Exportação '+v.id.slice(0,6):'Original'}</label>`).join('')}</div>
-    <h3>2 · Escolha as contas</h3>
+    </div>
+    <h3>${demo?'Simule a escolha das contas':'2 · Escolha as contas'}</h3>
     <p>Marque um ou mais perfis. Cada perfil recebe os vídeos selecionados. Na publicação assistida, confira a conta aberta na rede e finalize o envio manualmente.</p>
     <div class="fields"><label>Rede<select id="pick-net"><option value="">Todas as redes</option>${options(Object.keys(net),'')}</select></label>
     <label>Pesquisar perfil<input id="pick-search" type="search" placeholder="Nome ou ID da conta"></label></div>
@@ -53,7 +58,7 @@ async function schedulePage(root) {
       ${t.platform==='Pinterest'&&t.id?`<label hidden>Pasta de ${esc(profile(t))}<select disabled data-board="${i}" required></select></label>`:''}</div>`).reverse().join('')}</div>
     <p id="no-profile" hidden>Nenhum perfil encontrado.</p>
     <div id="picked" aria-live="polite"></div>
-    <h3>3 · Calendário</h3>
+    <div id="timing-step"><h3>3 · Calendário</h3>
     <div class="row">${[0,1,7,15,30].map(n=>`<button type="button" data-days="${n}">${n<2?['Hoje','Amanhã'][n]:n+' dias'}</button>`).join('')}</div>
     <div class="fields"><label>Início<input required type="date" name="start" value="${today}"></label><label>Fim<input required type="date" name="end" value="${add(today,6)}"></label>${selectZone}
     <label>Vídeos por dia por conta<input name="limit" type="number" min="1" max="96" value="10" required></label>
@@ -71,8 +76,13 @@ async function schedulePage(root) {
     <label data-for="YouTube">Conteúdo para crianças?<select name="children"><option value="">Escolha o público</option><option value="yes">Sim</option><option value="no">Não</option></select></label>
     <label data-for="Pinterest">Link de destino<input type="url" name="link" placeholder="https://"></label>
     <label data-for="Instagram">Instagram · URL pública do mesmo vídeo<input type="url" name="media_url" placeholder="https://"></label></div>
-    <button class="primary" type="submit">Validar e visualizar agenda</button></form><div id="plan"></div>`
+    <button class="primary" type="submit">Validar e visualizar agenda</button></div></form><div id="plan"></div>`
     const f=$('form'), fields=f.elements
+    if(demo){
+      $('#media-step').innerHTML='<h2>Prévia com 75 perfis fictícios</h2><p>Nenhuma conta está conectada nesta demonstração. Para vincular seus perfis e agendar, use Contas conectadas no aplicativo instalado.</p>'
+      $('#timing-step').remove()
+      f.onsubmit=e=>e.preventDefault()
+    }
     const chosen=()=>all('[name=target]:checked').map(c=>targets[c.value])
     const filter=()=>{
       const net=$('#pick-net').value, term=$('#pick-search').value.trim().toLowerCase()
@@ -92,7 +102,7 @@ async function schedulePage(root) {
         board.parentElement.hidden=board.disabled
         board.required=false
       }
-      $('#counter').textContent=all('[name=video]:checked').length+' selecionado(s)'
+      if(!demo)$('#counter').textContent=all('[name=video]:checked').length+' selecionado(s)'
       all('[data-kind]').forEach(l=>l.hidden=!!fields.kind.value&&fields.kind.value!==l.dataset.kind)
       all('[data-slot]').forEach(n=>n.hidden=!n.parentElement.querySelector('input[type=checkbox]').checked)
       all('[data-for]').forEach(l=>{
@@ -115,12 +125,13 @@ async function schedulePage(root) {
       const t=targets[e.target.value], board=$('[data-board="'+e.target.value+'"]')
       if(!board||board.options.length)return
       try{
-        const data=await api('/api/social/boards/'+t.id)
+        const data=demo?{boards:[{id:t.id,name:'Pasta de exemplo'}]}:await api('/api/social/boards/'+t.id)
         board.replaceChildren(new Option('Selecione uma pasta',''),...data.boards.map(b=>new Option(b.name+' · '+b.id,b.id)))
         if(!data.boards.length)toast('Sem pastas em '+profile(t))
       }catch(error){e.target.checked=false;update();throw error}
     })
     $('#pick-search').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
+    if(demo){update();return}
     $('#pick').onclick=()=>{all('[data-kind]:not([hidden]) input').forEach(i=>i.checked=true);update()}
     $('#clear').onclick=()=>{all('[name=video]').forEach(i=>i.checked=false);update()}
     all('[data-days]').forEach(b=>b.onclick=()=>{
@@ -133,6 +144,7 @@ async function schedulePage(root) {
       const q=Object.fromEntries(new FormData(f))
       zone=q.tz
       const items=all('[name=video]:checked').map(c=>videos[c.value])
+      if(chosen().length>250)return toast('Divida a programação em lotes de até 250 destinos.')
       if(!items.length||!chosen().length)return toast('Selecione vídeos e destinos.')
       if(items.length!==new Set(items.map(v=>fileName(v.id))).size&&!confirm('Você selecionou versões do mesmo vídeo. Incluir todas na agenda?'))return
       if(q.order!=='Seleção na lista'){
@@ -237,7 +249,7 @@ async function schedulePage(root) {
     <button type="button" data-open="${p.id}">
     ${compact?'':'<img loading="lazy" alt="" src="/api/media/'+fileName(p.media_id)+'/thumb">'}
     <span><strong>${compact?local(p.due).slice(11):show(p.due)} · ${p.platform}</strong>
-    <span>${esc(p.title)}</span><small>${esc(acct(p.account))} · ${labels[p.status]}</small></span></button></div>`
+    <span>${esc(p.title)}</span><small>${esc(postAccount(p))} · ${labels[p.status]}</small></span></button></div>`
   function draw(){
     zone=$('[name=tz]').value
     const view=$('#agendaView')?.value||'Lista'
@@ -301,7 +313,7 @@ async function schedulePage(root) {
     const columns=['title','due','platform','status','account','description','actual','remote_id','url','attempts','reason','brand']
     const quote=x=>'"'+String(x??'').replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"'
     const keys=[...new Set(shown.flatMap(p=>Object.keys(metrics[p.id]||{})))]
-    const csv=['Título;Data UTC;Rede;Status;Conta;Legenda;Conclusão UTC;ID remoto;Link;Tentativas;Detalhes;Marca'+keys.map(k=>';'+quote(k)).join(''),...shown.map(p=>columns.map(k=>quote(k==='status'?labels[p.status]:k==='account'?acct(p.account):p[k])).concat(keys.map(k=>quote(metrics[p.id]?.[k]))).join(';'))].join('\r\n')
+    const csv=['Título;Data UTC;Rede;Status;Conta;Legenda;Conclusão UTC;ID remoto;Link;Tentativas;Detalhes;Marca'+keys.map(k=>';'+quote(k)).join(''),...shown.map(p=>columns.map(k=>quote(k==='status'?labels[p.status]:k==='account'?postAccount(p):p[k])).concat(keys.map(k=>quote(metrics[p.id]?.[k]))).join(';'))].join('\r\n')
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='ZFlow-publicacoes.csv';a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -378,7 +390,7 @@ async function schedulePage(root) {
     const m=mutable(p),dup=m||['published','manual_done'].includes(p.status)
     const url=/^https:\/\//i.test(p.url||'')?`<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Ver publicação</a>`:''
     dlg.innerHTML=`<button data-action="close">Fechar</button><h2>${esc(p.title)}</h2>
-      <p>${p.platform} · ${esc(acct(p.account))} · ${labels[p.status]}</p>
+      <p>${p.platform} · ${esc(postAccount(p))} · ${labels[p.status]}</p>
       <video controls playsinline preload="metadata" src="${path}"></video>
       <p>${esc(p.description)}</p>
       <p>Previsto · ${show(p.due)}<br>Efetivo · ${p.actual?show(p.actual):'Pendente'}<br>Tentativas · ${p.attempts}<br>${esc(p.reason)} ${esc(p.remote_id||'')} ${url}</p>

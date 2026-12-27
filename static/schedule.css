@@ -30,3 +30,12 @@
 .agenda .insight-table table{width:100%;min-width:680px;border-collapse:collapse}
 .agenda .insight-table td{font-variant-numeric:tabular-nums;white-space:nowrap}
 .agenda .insight-table th{min-width:90px;overflow-wrap:anywhere}
+
+#destinations [data-choice]+[data-choice]{border-top:1px solid #343749}
+#destinations [data-choice] .row{margin:4px 0}
+#destinations [data-slot]{flex:1 1 160px;max-width:235px}
+#picked{margin:14px 0;max-height:245px;overflow:auto}
+#picked p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#242538;padding:10px;border-radius:10px;margin:6px 0}
+#picked button{margin-left:auto}
+#workspace [data-profile]{overflow-wrap:anywhere}
+#workspace [data-profile][hidden]{display:none}
