@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 // Keep the Windows app and FastAPI assets intact. Only copy UI files.
 const dir = '.preview/static'
 mkdirSync(dir, {recursive:true})
-for (const file of ['editor.js','accounts.js','schedule.js','library.js','ui.css','editor.css','schedule.css','z.svg','art.svg']) {
+for (const file of ['studio.html','studio.js','editor.js','accounts.js','schedule.js','library.js','ui.css','editor.css','schedule.css','z.svg','art.svg']) {
   copyFileSync('static/'+file, dir+'/'+file)
 }
 const ui=readFileSync('static/main.js','utf8')

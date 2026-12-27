@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor rápido · Z Flow Studio</title><link rel="icon" href="/static/z.svg">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:950px;background:#101018;color:#faf9ff;font:16px/1.5 system-ui;padding:22px}a{color:#ccbbff}main{display:grid;grid-template-columns:1fr minmax(270px,370px);gap:32px}label{display:block;margin:12px 0}input,select,textarea,button,#save{width:100%;font:inherit;border-radius:10px;border:1px solid #46435a;background:#1f1e2d;color:inherit;padding:10px;margin-top:4px;min-width:0}canvas{width:100%;border-radius:18px}p,small{color:#cecbdf}.row{display:flex;gap:12px}.row>*{flex:1;min-width:0}button,#save{background:#6741db;cursor:pointer;text-align:center}button:disabled{opacity:.5;cursor:default}section{min-width:0}#save:not([hidden]){display:block;background:#195947}h1{margin-bottom:0}@media(max-width:720px){main{display:block}canvas{max-width:320px;display:block;margin:auto}}
+</style>
+<a href="/">← Z Flow Studio</a>
+<h1>Editor rápido</h1>
+<p>O vídeo fica neste dispositivo. Baixe o resultado antes de sair. Para usar a fila e a agenda, abra o aplicativo instalado.</p>
+<main><section>
+<label>Vídeo de origem<input id="file" type="file" accept="video/*"></label>
+<div class="row"><label>Nome do perfil<input id="profile" maxlength="26" value="Z Flow Studio"></label><label>Foto do perfil<input type="file" id="logo" accept="image/png,image/jpeg,image/webp"></label></div>
+<label>Chamada<textarea id="title" rows="2" maxlength="80" placeholder="Sua chamada aqui"></textarea></label>
+<label>Crédito ou @perfil<input id="credit" maxlength="36"></label>
+<div class="row"><label>Enquadramento<select id="fit"><option value="contain">Mostrar tudo</option><option value="cover">Preencher</option></select></label><label>Cor do fundo<input type="color" style="height:48px" id="bg" value="#171722"></label></div>
+<div class="row"><label>Início (s)<input type="number" id="start" min="0" value="0" step=".1"></label><label>Fim (s)<input type="number" id="end" min="0" step=".1"></label></div>
+<label><input style="width:auto" type="checkbox" id="rights"> Tenho autorização para usar este conteúdo.</label>
+<div class="row"><button id="play" disabled>Prévia</button><button id="render" disabled>Exportar 9:16</button></div>
+<p role="status" id="status">Escolha um vídeo compatível com seu navegador.</p>
+<a hidden id="save" download>Baixar vídeo</a>
+</section><section><canvas width="1080" height="1920" aria-label="Composição vertical"></canvas><video hidden playsinline preload="auto"></video></section></main>
+<script src="studio.js"></script></html>

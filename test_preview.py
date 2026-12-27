@@ -24,6 +24,32 @@ if __name__=='__main__':
             for width in [390,1366]:
                 page.set_viewport_size({'width':width,'height':900})
                 assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<2,link
+        # teste editor
+        import tempfile,subprocess,json,pathlib
+        with tempfile.TemporaryDirectory() as folder:
+            clip=pathlib.Path(folder)/'clip.webm'
+            subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i','testsrc2=s=320x240:r=24','-f','lavfi','-i','sine=frequency=350','-t','4','-c:v','libvpx','-c:a','libopus',str(clip)],check=True)
+            page.click('a[href="/static/studio.html"]')
+            page.set_viewport_size({'width':390,'height':850})
+            assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<2
+            page.set_input_files('#file',clip)
+            page.fill('#title','Teste de exportação')
+            page.click('#render')
+            assert 'autorização' in page.inner_text('#status')
+            page.check('#rights')
+            page.fill('#start','0.5')
+            page.fill('#end','3.5')
+            page.click('#render')
+            page.wait_for_selector('#save:visible',timeout=15000)
+            with page.expect_download() as download:
+                page.click('#save')
+            dest=pathlib.Path(folder)/download.value.suggested_filename
+            download.value.save_as(dest)
+            tracks=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(dest)]))['streams']
+            assert any(t.get('width')==1080 and t.get('height')==1920 for t in tracks),tracks
+            assert any(t['codec_type']=='audio' for t in tracks),tracks
+            subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dest),'-f','null','-'],check=True)
+            print('Editor rápido validado',dest.suffix)
         assert not errors,errors
         browser.close()
     server.shutdown()
