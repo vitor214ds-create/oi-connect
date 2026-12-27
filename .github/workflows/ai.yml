@@ -1,0 +1,43 @@
+name: IA local com dados sintéticos
+on:
+  push:
+    branches: [main]
+    paths: ['setup_ai.py', 'test_ai_live.py', '.github/workflows/ai.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ia-local
+  cancel-in-progress: true
+jobs:
+  local:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+      OMP_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar a CPU, FFmpeg e voz brasileira
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          python -m pip install -q -r requirements.txt
+      - name: Iniciar o Ollama restrito ao computador de teste
+        run: |
+          docker run -d --rm --name zflow-ollama -p 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 -e OLLAMA_NUM_PARALLEL=1 ollama/ollama
+          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+      - name: Preparar pesos locais e verificar as dependências
+        run: |
+          python setup_ai.py ambos
+          python -m pip check
+      - name: Transcrever e gerar texto sem publicar o conteúdo
+        run: python test_ai_live.py
+      - if: always()
+        run: docker rm -f zflow-ollama || true
