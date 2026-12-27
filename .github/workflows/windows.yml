@@ -16,10 +16,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Preparar FFmpeg se o runner nao fornecer WinGet
+      - name: Preparar FFmpeg
         shell: pwsh
         run: |
-          if (!(Get-Command winget -ErrorAction SilentlyContinue) -and !(Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+          if (!(Get-Command ffprobe -ErrorAction SilentlyContinue)) {
             choco install ffmpeg -y --no-progress
           }
       - name: Baixar, extrair, iniciar e validar a API
@@ -27,17 +27,19 @@ jobs:
         run: |
           $proc=Start-Process -FilePath 'cmd.exe' -ArgumentList '/d /c Instalar_ZFlow.bat --no-browser' -PassThru -RedirectStandardOutput 'saida.log' -RedirectStandardError 'erros.log'
           try {
-            for ($i=0; $i -lt 180; $i++) {
+            for ($i=0; $i -lt 60; $i++) {
+              if (Select-String -Path saida.log -Pattern "Nao foi possivel iniciar|Confira Python" -Quiet) { throw "Falha no instalador" }
               if ($proc.HasExited) {throw 'Instalador encerrado'}
               try {
                 $session=Invoke-RestMethod http://127.0.0.1:8000/api/session -TimeoutSec 2
                 if ($session.active -eq $false) {
+                  Write-Host "Servidor ativo"
                   $null=Invoke-RestMethod http://127.0.0.1:8000/api/auth/register -Method Post -ContentType application/json -Body '{"email":"qa@example.org","password":"teste-local-efemero"}' -SessionVariable login
-                  Start-Sleep 6
+                  Start-Sleep 8
                   $state=Invoke-RestMethod http://127.0.0.1:8000/api/state -WebSession $login
-                  if ($state.worker) {Write-Host 'API e worker ativos'; return}
+                  if ($state.worker) {Write-Host 'API e worker ativos'; return} else {throw 'Worker inativo'}
                 }
-              } catch { Write-Host $_.Exception.Message }
+              } catch { if ($null -ne $session) { throw }; Write-Host $_.Exception.Message }
               Start-Sleep 2
             }
             throw 'Tempo esgotado'
