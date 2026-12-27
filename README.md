@@ -1,24 +1,39 @@
-# Oi Connect
+# Z Flow Studio
 
-oi
+![Painel do Z Flow Studio](painel.jpg)
 
-This project was built with [Lovable](https://lovable.dev).
+Estúdio local de vídeo e programação de conteúdo em português. Projeto vinculado ao [Oi Connect no Lovable](https://lovable.dev/projects/3ddd7fea-6a43-4f49-8172-48bbad82dd75). O histórico original foi preservado. Este pacote requer Python e FFmpeg. Não use npm para iniciá-lo.
 
-## Build with Lovable
+## Windows
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3ddd7fea-6a43-4f49-8172-48bbad82dd75).
+1. Instale Python 3.12 com o launcher py e FFmpeg com FFprobe, libx264 e libass no PATH. Em computadores com winget, use os comandos abaixo e reabra o terminal.
+2. [Baixe o ZIP da main](https://github.com/vitor214ds-create/oi-connect/archive/refs/heads/main.zip), extraia em uma pasta privada com espaço livre e abra **Iniciar.bat**. A primeira instalação precisa de internet.
+3. Acesse http://127.0.0.1:8000, crie uma conta local e guarde o código de recuperação. Ele aparece uma só vez.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+~~~powershell
+winget install --id Python.Python.3.12
+winget install --id Gyan.FFmpeg
+~~~
 
-## Development
+## Linux e macOS
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Instale Python 3.12, FFmpeg, fontes DejaVu e suporte a ambientes virtuais. Dentro da pasta extraída execute
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+~~~sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python start.py
+~~~
+
+## Primeiro vídeo
+
+Em **Importar vídeos**, selecione arquivos autorizados e confirme o direito de uso. Para retomar um envio interrompido selecione o mesmo arquivo. Em **Biblioteca**, marque os vídeos. Em **Estúdio de edição**, aplique o modelo, configure marca, corte e legendas e gere a prévia. Salve os ajustes antes de ativar a automação de importação. Exporte e acompanhe **Fila de processamento**. Baixe o MP4 ou clique em **Programar**. Selecione os destinos, horários e fuso, revise a prévia e confirme o lote. A modalidade assistida exige publicar pessoalmente e registrar a conclusão. Uma confirmação manual fica separada da confirmação pela API.
+
+O servidor e o worker precisam ficar ligados, inclusive com a aba fechada. Não suspenda o computador. O modo local não cria hospedagem online. Não exponha a porta à internet.
+
+- [Instalação, custos e recuperação](DEPLOYMENT.md)
+- [Vincular redes e configurar permissões](REDES.md)
+- [Evidências de testes](TEST_REPORT.md)
+- [Limitações](KNOWN_ISSUES.md)
+- [Retomada](RESUME.md)

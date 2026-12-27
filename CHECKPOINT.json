@@ -1,1 +1,14 @@
-{"project":"Z Flow Studio","current_phase":"Implementação local","last_completed_task":"Auditoria da main e viabilidade","next_task":"Integrar e testar o fluxo local","completed_tasks":["Matriz de viabilidade"],"pending_tasks":["API","Interface","Worker","Testes"],"blocked_tasks":["Publicação real exige autorização específica"],"known_errors":[],"last_successful_tests":[],"last_commit":"664d9ba7a5310ba584346c3ad1b49d6c05b27417","deployment_status":"sem implantação","updated_at":"2026-12-27"}
+{
+  "project": "Z Flow Studio",
+  "current_phase": "Homologação local e integrações externas",
+  "last_completed_task": "Fluxo de agendamento assistido validado em Chromium no GitHub Actions",
+  "next_task": "Validar inicialização no Windows e modelos opcionais. Conferir pendências em TASKS.md.",
+  "completed_tasks": ["Base preservada", "18 telas", "API e autenticação local", "Mídia e editor", "Fila e agenda", "Backup", "Testes Linux e Chromium"],
+  "pending_tasks": ["Windows", "Whisper e Ollama", "Lacunas de KNOWN_ISSUES.md"],
+  "blocked_tasks": ["OAuth e permissões reais", "Publicação de teste aprovada", "Métricas de contas reais"],
+  "known_errors": ["Aviso de depreciação no TestClient local"],
+  "last_successful_tests": ["21 testes automatizados", "test_flow.py", "test_ui.py", "GitHub Actions 52070583668"],
+  "last_commit": "3ed0571db94304f867fefbb14dd4c4640e5b140a",
+  "deployment_status": "Aplicação local versionada na main, sem hospedagem pública",
+  "updated_at": "2026-12-27"
+}

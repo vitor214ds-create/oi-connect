@@ -1,1 +1,5 @@
-Leia CHECKPOINT.json, documentos e git status/log. Preserve arquivos privados e confira o estado antes de editar.
+# Retomada
+
+Leia CHECKPOINT.json, PROJECT_STATE.md, TASKS.md, ROADMAP.md, KNOWN_ISSUES.md, TEST_REPORT.md e DECISIONS.md. Compare git status --short, git log -6 --oneline e git diff com a main e o resultado de Validar Z Flow em Actions. O campo last_commit referencia o código testado antes da atualização documental. Verifique se outra execução está ativa. Não substitua a pasta de dados.
+
+Siga README.md para instalar. Execute os comandos de TEST_REPORT.md em ambiente isolado, sem credenciais. A integração contínua roda a cada push de código e manualmente. Ela não inicia sessões autônomas de desenvolvimento. Não repita postagens em estado incerto. Consulte REDES.md para configuração e DEPLOYMENT.md para recuperação. Atualize o checkpoint com evidências e pendências após cada etapa.
