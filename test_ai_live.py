@@ -18,16 +18,26 @@ def live():
         raise SystemExit("Configure o modelo de teste local com setup_ai.py antes de continuar.")
     voice = shutil.which("espeak-ng") or shutil.which("espeak")
     if not voice:
-        raise SystemExit("Instale espeak-ng para sintetizar a amostra em português.")
+        try:
+            from espeakng import Speaker
+        except ImportError:
+            raise SystemExit("Instale espeak-ng ou espeakng[loader] para sintetizar a amostra em português.") from None
     with tempfile.TemporaryDirectory() as td:
         os.environ.update(ZFLOW_DATA=td, ZFLOW_URL="http://127.0.0.1:8000",
                           HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
         import app
         wav = Path(td) / "sample.wav"
         mp4 = Path(td) / "sample.mp4"
-        subprocess.run([voice, "-v", "pt-br", "-s", "138", "-w", str(wav),
-                        "Bom dia. Hoje vamos falar sobre o Brasil. O Brasil é um país muito bonito."],
-                       check=True, timeout=20)
+        phrase="Bom dia. Hoje vamos falar sobre o Brasil. O Brasil é um país muito bonito."
+        if voice:
+            subprocess.run([voice, "-v", "pt-br", "-s", "138", "-w", str(wav), phrase],
+                           check=True, timeout=20)
+        else:
+            speaker=Speaker(backend="loader")
+            speaker.voice="pt-br"
+            speaker.wpm=138
+            speaker.say(phrase,export_path=str(wav))
+            speaker.wait()
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=320x180:r=12",
                         "-i", str(wav), "-c:v", "libx264", "-c:a", "aac", "-shortest", str(mp4)],
                        check=True, timeout=30)
@@ -51,3 +61,4 @@ def live():
 
 if __name__ == "__main__":
     live()
+
