@@ -48,3 +48,6 @@ A instalação consulta os repositórios de pacotes e modelos pela internet. O c
 Com ambos os módulos instalados, Ollama ativo e `espeak-ng` disponível no PATH, execute `python test_ai_live.py` na virtualenv. Por exemplo, em Ubuntu, instale `sudo apt-get install ffmpeg espeak-ng`. O teste usa uma pasta temporária, sintetiza uma fala brasileira, monta um MP4, registra uma conta efêmera e exercita os endpoints autenticados de upload, transcrição e geração. Verifica marcações de tempo, parte do vocabulário e retorno textual. A saída não mede a precisão geral nem substitui revisão humana.
 
 A automação em GitHub Actions executa esse teste somente em repositório público e em push na main que altere os arquivos de preparação, teste ou o próprio fluxo. Usa um executor Linux padrão, sem segredos personalizados ou artefatos enviados. O limite é de 12 minutos. A [franquia para executores padrão públicos](https://docs.github.com/en/actions/concepts/billing-and-usage) não inclui hospedagem do estúdio. Falhas de rede nos registries ou ausência de modelos impedem validar a integração.
+
+No Windows, `test_ai_live.py` também aceita o pacote aberto `espeakng[loader]` no mesmo ambiente virtual para sintetizar a amostra, sem instalação global do executável `espeak-ng`.
+
